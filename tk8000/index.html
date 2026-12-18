@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Montaje con manipulador y bolsillos</title>
+<meta name="claude:search" content="Simulación 3D del montaje de un tanque de unos 32 m de diámetro en dos anillos usando un manipulador telescópico con balancín de dos lenguas que toma cada placa de 12 m por dos bolsillos empotrados, sin fajas ni persona sobre la pila. Incluye detalle del bolsillo y de la herramienta, giro de horizontal a vertical, presentación con estacas guía, bulones de agarre, zona de exclusión y reloj de jornada.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f4,#0c1116);--pan:light-dark(rgba(255,255,255,.93),rgba(14,20,27,.92));--ink:light-dark(#16202a,#e7edf2);--mut:light-dark(#5a6774,#93a2b0);--line:light-dark(#d5dce3,#24313d);--acc:#e8641e;--acc2:#0f7a8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Inter",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 350px;height:100%}
+#view{position:relative;background:#9cc3e6}
+#c{display:block;width:100%;height:100%}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#top{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+h1{font-size:20px;line-height:1.1;margin:0}
+#sub{color:var(--mut);font-size:13px;margin-top:2px;max-width:62ch}
+#clock{margin-left:auto;text-align:right}
+#clk{font:700 26px/1 "Inter",system-ui;font-variant-numeric:tabular-nums}
+#day{color:var(--mut);font-size:13px}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;display:grid;gap:8px}
+#ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.b{min-height:40px;min-width:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--pan);cursor:pointer}
+.b.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.b:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+#tl{width:100%;accent-color:var(--acc);height:28px}
+#chap,#cams{display:flex;gap:6px;overflow-x:auto}
+#chap .b,#cams .b{flex:none;font-size:13px}
+aside{overflow-y:auto;border-left:1px solid var(--line);background:var(--bg);padding:12px;display:grid;gap:10px;align-content:start}
+h2{font-size:15px;margin:0 0 6px}
+h3{font-size:14px;margin:8px 0 2px}
+#now b{display:block;font-size:17px;line-height:1.25}
+#rule{margin-top:6px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--acc) 14%,transparent);font-size:14px}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kp div{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.kp b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.kp span{font-size:12px;color:var(--mut)}
+#crew{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+#crew li{display:flex;gap:8px;align-items:center}
+#crew i{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
+#crew small{color:var(--mut);margin-left:auto;font-size:12px;text-align:right}
+.spec{margin:0;padding-left:18px;font-size:14px}
+.spec li{margin:2px 0}
+.dur{display:grid;grid-template-columns:1fr 74px;gap:6px;align-items:center;font-size:14px}
+.dur input{width:100%;min-height:36px;font-size:16px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.note{font-size:12px;color:var(--mut)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#123;font-weight:600}
+@media(max-width:820px){#app{grid-template-columns:1fr;grid-template-rows:60vh auto;height:auto}html,body{overflow:auto}aside{border-left:0;border-top:1px solid var(--line)}#clk{font-size:20px}h1{font-size:17px}#sub{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="view">
+<canvas id="c"></canvas>
+<div id="load">Cargando la escena 3D…</div>
+<div id="top">
+<div class="box"><h1>Montaje con manipulador · balancín de 2 lenguas</h1><div id="sub">Tanque Ø ≈ 32,5 m · 8½ placas de 12 m por anillo · placas de 3 m ≈ 1,8 t con 2 bolsillos trapezoidales · sin fajas, sin persona sobre la pila, sin hidro adentro · propuesta conceptual, medidas a validar por cálculo</div></div>
+<div class="box" id="clock"><div id="clk">07:30</div><div id="day">Día 1 · jornada 07:30–19:30</div></div>
+</div>
+<div id="bar">
+<div id="cams"><button class="b on" data-v="gen">Vista general</button><button class="b" data-v="poc">Detalle bolsillo</button><button class="b" data-v="tool">Detalle herramienta</button><button class="b" data-v="fol">Seguir manipulador</button></div>
+<div id="chap"></div>
+<div class="box" id="ctl">
+<button class="b" id="play" aria-label="Reproducir o pausar">▶</button>
+<span class="note">Velocidad</span>
+<span id="spd"></span>
+<input id="tl" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo">
+</div>
+</div>
+</div>
+<aside>
+<section class="box" id="now"><h2>Ahora</h2><b id="step">Charla de seguridad</b><div id="rule"></div></section>
+<section class="box"><div class="kp">
+<div><b id="kI">0/8½</b><span>Anillo inferior</span></div>
+<div><b id="kS">0/8½</b><span>Anillo superior</span></div>
+<div><b id="kB">0</b><span>Bulones de agarre</span></div>
+<div><b id="kH">0</b><span>Horas-hombre</span></div>
+</div></section>
+<section class="box"><h2>Bolsillo y herramienta</h2>
+<h3>Bolsillo (2 por placa)</h3>
+<ul class="spec">
+<li>Soldado sobre la cara exterior, sin perforar la chapa: la cara interior queda lisa para la lona. Sobresale ≈ 110 mm, menos que los refuerzos, así las placas siguen apilándose lomo arriba.</li>
+<li>A ±3,25 m del centro (6,5 m entre ejes); en la media placa a ±1,6 m.</li>
+<li>Altura: 2,25 m del borde inferior en la placa de 3 m (centro de gravedad a 1,5 m) y 1,05 m en la de 1,5 m.</li>
+<li>Trapezoidal, angosto arriba y ancho abajo (cola de milano): 240 mm arriba, 440 mm abajo, 420 mm de alto. Rieles laterales convergentes en cola de milano (pared y labio que retiene la cuña), tope soldado arriba y orejeta de traba abajo.</li><li>Chapa de refuerzo de 10 mm soldada a los refuerzos vecinos.</li><li>Punto de anclaje para arnés: orejeta soldada en el borde superior de cada placa de 3 m, a 0,6 m de cada junta, calculada y certificada (≥ 22 kN o diseño firmado por profesional). No se usa la varilla de sogas de la lona ni la escalera.</li>
+
+</ul>
+<h3>Balancín del manipulador</h3>
+<ul class="spec">
+<li>Viga de 7,4 m con 2 lenguas deslizantes (6,5 m entre ejes; 3,2 m para la media placa).</li>
+<li>Cada lengua termina en una cuña trapezoidal: entra por la parte ancha, sube y queda calzada en la angosta. El peso de la placa la aprieta más.</li><li>Traba de seguridad: bajo la cuña va una horquilla que abraza una orejeta soldada en la placa. Un perno con resorte atraviesa horquilla y orejeta: la cuña no puede bajar ni soltarse aunque la placa apoye o golpee.</li>
+<li>Acople rápido al carro; el giro de horizontal a vertical lo da el inclinador del manipulador.</li>
+<li>Carga: placa 1,8 t + balancín ≈ 0,4 t = 2,2 t. Verificar en la tabla de carga a 7 m de alcance.</li>
+</ul>
+<p class="note">Dimensiones preliminares para mostrar el concepto. Requiere cálculo y planos firmados, visto bueno del fabricante de las placas, prueba de carga al 125 % y certificación.</p>
+</section>
+<section class="box"><h2>Cuadrilla mínima (4)</h2><ul id="crew"></ul></section>
+<section class="box"><h2>Tiempos estimados (min)</h2>
+<div class="dur" id="durs"></div>
+<p class="note" id="tot"></p>
+<p class="note">Estimación propia para calibrar la animación. Los traslados del manipulador se calculan con la distancia recorrida.</p>
+</section>
+</aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PI=Math.PI,TAU=2*PI,PL=12,NP=8.5,R=PL*NP/TAU,TH=TAU/NP,H1=1.5,H2=3,K=6/R;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,u)=>a+(b-a)*u,ss=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},seg=(u,a,b)=>clamp((u-a)/(b-a),0,1);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),pol=(a,r,y=0)=>V(r*Math.cos(a),y,r*Math.sin(a));
+const angLerp=(a,b,u)=>{let d=((b-a+PI)%TAU+TAU)%TAU-PI;return a+d*u};
+const hm=m=>{m=Math.round(m);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+
+/* ---------- placas y bolsillos ---------- */
+const plates=[];
+for(const k of[0,1])for(let i=0;i<9;i++){const w=i<8?TH:TH/2,a0=i*TH;plates.push({k,i,w,a0,ac:a0+w/2,h:k?H2:H1,y0:k?H1:0,half:i==8,load:k})}
+const sag=p=>R*(1-Math.cos(p.w/2));
+const pocketY=p=>p.k?2.25:1.05;          // altura del bolsillo desde el borde inferior
+const pocketX=p=>p.half?1.6:3.25;        // distancia del bolsillo al centro de la placa
+const TONGUE=0.95,INS=0.12;              // largo de lengua y penetración en el bolsillo
+const AT=[0.35,-1.0],RTR=R+21;          // carretones: ángulo y radio (estacionados)
+const DC=6.0,DP=7.0;                     // distancia chasis-herramienta al trasladar y al tomar
+
+/* ---------- tiempos ---------- */
+const DUR=[['ats','Charla, ATS y checklist previo',40],['rep','Replanteo, bases y orden del frente',45],['pick','Toma de placa del carretón (lenguas y traba)',6],['rot','Giro de horizontal a vertical',2],['pre','Presentación sobre su posición',4],['gui1','Primera placa del anillo: puntales',10],['guiI','Estacas guía, anillo de 1,5 m',3],['guiS','Estacas guía, anillo de 3 m',5],['asiI','Asentar y bulones de agarre (1,5 m)',5],['asiS','Asentar y bulones de agarre (3 m)',10],['rel','Destrabar y retirar las lenguas',3],['sl','Correr las lenguas (media placa)',3],['fin','Retiro de puntales, conteo y orden',25]];
+let D={};DUR.forEach(([k,,v])=>D[k]=v);
+try{const s=JSON.parse(localStorage.getItem('tw32dur')||'{}');for(const k in s)if(k in D)D[k]=+s[k]}catch(e){}
+const RULES={ats:'Nadie inicia sin ATS, permiso firmado, tabla de carga verificada y checklist del balancín.',rep:'Radio de 16,2 m marcado, bases niveladas y franja de circulación del manipulador firme y libre.',pick:'Nadie sube a la pila: el operador mete las cuñas por la parte ancha de los bolsillos, las sube hasta calzar en la parte angosta y verifica los 2 pernos de seguridad antes de levantar.',rot:'Giro con la placa a menos de 1 m del piso y lejos del carretón; nadie en la zona de exclusión.',tr:'Traslado con la placa baja (≈ 45 cm), a paso de hombre; zona de exclusión de 7,5 m alrededor de la placa.',go:'Traslado sin carga con el balancín bajo; nadie en la trayectoria.',pre:'Placa presentada sin personas cerca; recién quieta, se acerca la cuadrilla.',gui1:'Primera placa: 2 puntales con estaca antes de destrabar las lenguas.',guiI:'Estacas guía lateral e inferior con herramienta, manos fuera del plano de corte.',guiS:'Placa a ~10 cm de la inferior: 2 estacas verticales y 1 horizontal enhebradas con herramienta; nadie debajo del ala.',asiI:'Asienta la placa; 2 bulones en la junta vertical antes de destrabar.',asiS:'Asienta la placa; 2 bulones en la junta vertical desde la escalera de 3 m (ruedas frenadas, persona al pie) con arnés y retráctil enganchado a la orejeta de anclaje de la placa vecina ya abulonada y 3 verticales a la placa inferior antes de destrabar.',rel:'Con la placa asentada y abulonada se quitan los pernos de seguridad, las cuñas bajan a la parte ancha del bolsillo y salen; el manipulador retrocede, nadie detrás del equipo.',sl:'Cambio de posición de las lenguas con el balancín apoyado en el piso.',fin:'Retiro de puntales recién con el anillo cerrado; conteo de personal y orden del frente.',pau:'Pausa con la placa colocada o en el carretón; nunca colgada.'};
+
+/* ---------- trayectorias ---------- */
+function mkPath(P){const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return{P,cum,len:cum.at(-1)}}
+function pathAt(pa,s){s=clamp(s,0,pa.len);let lo=0,hi=pa.cum.length-1;if(hi<1)return pa.P[0];while(hi-lo>1){const m=(lo+hi)>>1;if(pa.cum[m]<=s)lo=m;else hi=m}const d=(pa.cum[hi]-pa.cum[lo])||1,u=(s-pa.cum[lo])/d;return[lerp(pa.P[lo][0],pa.P[hi][0],u),lerp(pa.P[lo][1],pa.P[hi][1],u)]}
+function pathTh(pa,s){const a=pathAt(pa,s-0.8),b=pathAt(pa,s+0.8);return Math.atan2(b[0]-a[0],b[1]-a[1])}
+function smoothPath(pts){const pa=mkPath(pts);const n=Math.max(2,Math.ceil(pa.len/0.5));let P=[];for(let i=0;i<=n;i++)P.push(pathAt(pa,pa.len*i/n));
+  for(let it=0;it<4;it++){const Q=P.map(q=>q.slice());for(let i=1;i<P.length-1;i++){const w=Math.min(7,i,P.length-1-i);let x=0,z=0;for(let j=-w;j<=w;j++){x+=P[i+j][0];z+=P[i+j][1]}Q[i]=[x/(2*w+1),z/(2*w+1)]}P=Q}
+  return mkPath(P)}
+function polarPts(a0,r0,wps){const pts=[[r0*Math.cos(a0),r0*Math.sin(a0)]];
+  for(let [dir,a,r] of wps){if(dir=='=')a=a0;else if(dir=='+'){while(a<a0-1e-9)a+=TAU;while(a-a0>=TAU)a-=TAU}else{while(a>a0+1e-9)a-=TAU;while(a0-a>=TAU)a+=TAU}
+    const n=Math.max(2,Math.ceil((Math.abs(a-a0)*Math.max(r,r0)+Math.abs(r-r0))/0.8));
+    for(let i=1;i<=n;i++){const u=i/n,aa=lerp(a0,a,u),rr=lerp(r0,r,u);pts.push([rr*Math.cos(aa),rr*Math.sin(aa)])}a0=a;r0=r}
+  return{pts,a:a0,r:r0}}
+const mod=x=>((x%TAU)+TAU)%TAU;
+
+/* ---------- poses (matrices) ---------- */
+const M4=()=>new THREE.Matrix4();
+const basis=(x,y,z,o)=>M4().makeBasis(x,y,z).setPosition(o);
+const teleM=(p,th)=>basis(V(Math.cos(th),0,-Math.sin(th)),V(0,1,0),V(Math.sin(th),0,Math.cos(th)),p);
+function toolInPlate(p,xs,dy=0.05){const ph=Math.asin(xs/R);return basis(V(1,0,0),V(0,0,1),V(0,-1,0),V(0,pocketY(p)+dy,R*Math.cos(ph)-R+TONGUE-INS))}
+function stackIndex(p){const L=plates.filter(q=>q.k==p.k);return L.length-1-L.indexOf(p)}   // la primera en usarse queda arriba
+function stackM(p){const a=AT[p.k];const y=1.47+sag(p)+stackIndex(p)*0.2;return basis(V(Math.sin(a),0,-Math.cos(a)),V(-Math.cos(a),0,-Math.sin(a)),V(0,1,0),pol(a,RTR+p.h/2,y))}
+function finalM(p,dy=0){const a=p.ac;return basis(V(Math.sin(a),0,-Math.cos(a)),V(0,1,0),V(Math.cos(a),0,Math.sin(a)),pol(a,R,p.y0+dy))}
+const CARRY=(p)=>basis(V(-1,0,0),V(0,0,-1),V(0,-1,0),V(0,0.45+pocketY(p),DC));
+const EMPTY=basis(V(-1,0,0),V(0,0,-1),V(0,-1,0),V(0,1.9,DC-0.6));
+const dec=m=>{const p=V(0,0,0),q=new THREE.Quaternion(),s=V(1,1,1);m.decompose(p,q,s);return{p,q}};
+function mix(a,b,u){const A=dec(a),B=dec(b);return M4().compose(A.p.lerp(B.p,u),A.q.slerp(B.q,u),V(1,1,1))}
+const trans=(m,v)=>M4().makeTranslation(v.x,v.y,v.z).multiply(m);
+
+/* ---------- cronograma ---------- */
+let S=[],T=1,tMoves=[],boltList=[],slides=[];
+const SAFE=new Set(['go','pick','sl','fin','ats','rep']);
+function build(){
+  S=[];tMoves=[];slides=[];let tl=0,clk=7.5*60,day=0,br={h1:0,al:0,h2:0};
+  const push=o=>{o.t0=tl;o.t1=tl+o.dur*60;o.c0=clk;o.day=day;S.push(o);tl=o.t1;clk+=o.dur};
+  const add=o=>{
+    if(SAFE.has(o.type)){const c=clk-day*1440,dayEnd=day*1440+19.5*60;
+      if(!br.h1&&c>=10.5*60){br.h1=1;push({type:'pau',name:'Pausa de hidratación',dur:20,rule:RULES.pau})}
+      else if(!br.al&&c>=13*60){br.al=1;push({type:'pau',name:'Almuerzo',dur:60,rule:RULES.pau})}
+      else if(!br.h2&&c>=16.5*60){br.h2=1;push({type:'pau',name:'Pausa de hidratación',dur:20,rule:RULES.pau})}
+      if(clk+40>dayEnd&&clk>day*1440+8*60){day++;clk=day*1440+7.5*60;br={h1:0,al:0,h2:0};push({type:'pau',name:'Inicio de jornada: charla, conteo y control de viento',dur:20,rule:RULES.ats,newDay:1})}}
+    push(o);return S.at(-1)};
+  // estado del manipulador
+  const pickSt=p=>{const E=stackM(p).multiply(toolInPlate(p,pocketX(p)));const o=dec(E).p;const a=AT[p.k],r=Math.hypot(o.x,o.z)+DP;return{a,r}};
+  const placeSt=p=>({a:p.ac,r:R+(R*Math.cos(Math.asin(pocketX(p)/R))-R+TONGUE-INS)+DC+0.6+2.8});
+  let st={...pickSt(plates[0]),th:0};st.th=Math.atan2(-Math.cos(st.a),-Math.sin(st.a));
+  const radTh=a=>Math.atan2(-Math.cos(a),-Math.sin(a));
+  const mv=(o,subs,spd)=>{const B=subs.map(sb=>{const s0=st,f=sb.rev?-1:1;const q=polarPts(s0.a,s0.r,sb.w);
+      q.pts.splice(1,0,[q.pts[0][0]+Math.sin(s0.th)*f*2.5,q.pts[0][1]+Math.cos(s0.th)*f*2.5]);const path=smoothPath(q.pts);const m={path,rev:!!sb.rev,th0:s0.th,fixTh:sb.fix};
+      st={a:q.a,r:q.r,th:sb.fix!=null?sb.fix:pathTh(path,path.len)+(sb.rev?PI:0)};return m});
+    const L=B.reduce((x,m)=>x+m.path.len/(m.rev?0.7:spd),0)+40;o.dur=L/60;o.t1=o.t0+o.dur*60;
+    let acc=20;B.forEach(m=>{m.t0=o.t0+acc;acc+=m.path.len/(m.rev?0.7:spd);m.t1=o.t0+acc;tMoves.push(m)});tl=o.t1;clk=o.c0+o.dur};
+  const D_=(d)=>d>0?'+':'-';
+  add({type:'ats',name:'Charla de seguridad, ATS, permiso y checklist del balancín',dur:D.ats,rule:RULES.ats});
+  add({type:'rep',name:'Replanteo, bases y franja de circulación del manipulador',dur:D.rep,rule:RULES.rep});
+  let xs=3.25,prev=null;
+  for(const p of plates){
+    const ps=pickSt(p),aT=AT[p.k];
+    // traslado vacío hasta el carretón
+    if(prev){let best=null;for(const dd of[1,-1]){const cr=aT-dd*0.55;for(const e of[1,-1]){const Ln=mod(e*(cr-(prev.ac-e*0.15)));if(!best||Ln<best.Ln)best={dd,e,cr,Ln}}}
+      const {dd,e,cr}=best,o=add({type:'go',name:`Manipulador sin carga hacia el carretón ${p.k?2:1}`,dur:1,rule:RULES.go});
+      mv(o,[{rev:1,w:[['=',0,R+10.5],[D_(-e),prev.ac-e*0.15,R+13]]},{w:[[D_(e),cr,R+13.5],[D_(dd),cr+dd*0.05,R+27],[D_(dd),aT-dd*0.14,R+33.5],[D_(dd),aT,R+33],['=',0,ps.r]],fix:radTh(aT)}],1.6)}
+    // lenguas a la medida de la placa
+    if(pocketX(p)!=xs){const o=add({type:'sl',name:`Correr las lenguas a ${p.half?'3,2 m (media placa)':'6,5 m'} entre ejes`,dur:D.sl,rule:RULES.sl});slides.push({t0:o.t0,t1:o.t1,from:xs,to:pocketX(p)});xs=pocketX(p)}
+    const tagRing=p.k?'anillo de 3 m':'anillo de 1,5 m',nm=`placa ${p.i+1}${p.half?' (media, cierre)':''}`;
+    p.S={};p.S.pick=add({type:'pick',name:`${tagRing}: toma ${nm} del carretón (lenguas en los bolsillos)`,dur:D.pick,rule:RULES.pick,p});
+    p.S.pickTele={...st};
+    // retroceso, giro a vertical y traslado con carga
+    let best=null;for(const d of[1,-1]){const cr=aT+d*0.55,c2=cr;for(const e of[1,-1]){const Ln=mod(e*(p.ac-c2));if(!best||Ln<best.Ln)best={d,e,cr,c2,Ln}}}
+    const {e,cr,c2,Ln}=best,ap=p.ac-e*Math.min(0.4,Ln*0.5),a2=p.ac-e*Math.min(0.12,Ln*0.2);
+    const d=best.d;
+    p.S.rv=add({type:'rv',name:`Retrocede con la ${nm} trabada`,dur:1,rule:RULES.tr,p});mv(p.S.rv,[{rev:1,w:[['=',0,R+31.5],[D_(-d),aT-d*0.08,R+33.5]]}],0.7);
+    p.S.rvTele={...st};
+    p.S.rot=add({type:'rot',name:`Giro de la ${nm} de horizontal a vertical con el inclinador`,dur:D.rot,rule:RULES.rot,p});
+    p.S.tr=add({type:'tr',name:`Traslado de la ${nm} a su posición`,dur:1,rule:RULES.tr,p});
+    mv(p.S.tr,[{w:[[D_(d),aT+d*0.42,R+33.5],[D_(d),cr,R+28],['=',0,R+14],[D_(e),ap,R+11.8],[D_(e),a2,R+11.4],[D_(e),p.ac,R+11],['=',0,placeSt(p).r]],fix:radTh(p.ac)}],0.9);
+    p.S.placeTele={...st};
+    p.S.pre=add({type:'pre',name:`Presentación de la ${nm}${p.k?' a ~10 cm de la inferior':''}`,dur:D.pre,rule:RULES.pre,p});
+    const first=p.i==0;
+    p.S.gui=add({type:'gui',name:first?`${tagRing}: primera placa, puntales${p.k?' y estacas verticales':''}`:`Estacas guía de la ${nm}`,dur:first?D.gui1:(p.k?D.guiS:D.guiI),rule:first?RULES.gui1:(p.k?RULES.guiS:RULES.guiI),p});
+    p.S.asi=add({type:'asi',name:`Asienta la ${nm} y bulones de agarre`,dur:p.k?D.asiS:D.asiI,rule:p.k?RULES.asiS:RULES.asiI,p});
+    p.S.rel=add({type:'rel',name:`Destraba y retira las lenguas de la ${nm}`,dur:D.rel,rule:RULES.rel,p});
+    prev=p}
+  add({type:'fin',name:'Anillos cerrados: retiro de puntales, conteo y orden',dur:D.fin,rule:RULES.fin});
+  T=tl;buildBolts();
+  const days=S.at(-1).day,endc=S.at(-1).c0+S.at(-1).dur-days*1440;
+  $('tot').textContent=`Total estimado: ${Math.round(S.reduce((a,o)=>a+(o.type=='pau'?0:o.dur),0)/6)/10} h de trabajo · termina el día ${days+1} a las ${hm(endc)}`;
+  chapters()}
+function buildBolts(){boltList=[];const add=(a,y,t,vert)=>boltList.push({a,y,t,vert,r:vert?R+0.1:R+0.12});
+  for(const p of plates){const A=p.S.asi,f=u=>A.t0+A.dur*60*u;
+    if(p.i>0){add(p.a0,p.y0+p.h*0.25,f(0.3),false);add(p.a0,p.y0+p.h*0.75,f(p.k?0.5:0.42),false)}
+    if(p.half){add(TAU-0.0005,p.y0+p.h*0.25,f(0.35),false);add(TAU-0.0005,p.y0+p.h*0.75,f(p.k?0.55:0.45),false)}
+    if(p.k)(p.half?[-2,0,2]:[-5,1,5]).forEach((m,i)=>add(p.ac+m/R,H1,f(0.6+i*0.08),true))}
+  boltList.sort((a,b)=>a.t-b.t);
+  if(boltIM)sc.remove(boltIM);
+  boltIM=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04,0.04,0.16,6),M.bolt,boltList.length);boltIM.castShadow=true;
+  const o=new THREE.Object3D();boltList.forEach((b,i)=>{o.position.copy(pol(b.a,b.r,b.y));o.rotation.set(0,0,0);o.scale.set(1,b.vert?2:1,1);if(!b.vert){o.lookAt(o.position.clone().add(V(-Math.sin(b.a),0,Math.cos(b.a))));o.rotateX(PI/2)}o.updateMatrix();boltIM.setMatrixAt(i,o.matrix)});
+  boltIM.count=0;sc.add(boltIM)}
+const segAt=t=>{let lo=0,hi=S.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(S[m].t0<=t)lo=m;else hi=m-1}return S[lo]};
+
+/* ---------- escena ---------- */
+const cv=$('c'),rd=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=0.85;rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x8fbbe6);sc.fog=new THREE.Fog(0xb9cfe0,220,650);
+const cam=new THREE.PerspectiveCamera(45,1,0.1,900);cam.position.set(-34,30,62);
+const oc=new THREE.OrbitControls(cam,cv);oc.target.set(2,1.8,10);oc.maxPolarAngle=1.52;oc.minDistance=0.25;oc.zoomSpeed=1.6;oc.maxDistance=260;oc.enableDamping=true;
+sc.add(new THREE.HemisphereLight(0xcfe0f5,0x8a6a4c,0.55));
+const sun=new THREE.DirectionalLight(0xffffff,1.15);sun.position.set(60,90,36);sun.castShadow=true;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:5,far:240});sc.add(sun);
+const Mt=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:.1},o));
+const M={gnd:Mt(0xa98564),sand:Mt(0xbfa27f),plate:Mt(0x5f676f,{roughness:.65,metalness:.25,side:THREE.DoubleSide}),fl:Mt(0x4d545b,{roughness:.55,metalness:.4}),white:Mt(0xf1f1ee,{roughness:.4}),dark:Mt(0x22262b),glass:Mt(0x1b2430,{roughness:.15,metalness:.6}),tire:Mt(0x1a1a1a,{roughness:.9}),deck:Mt(0x6f7378,{roughness:.7,metalness:.3}),yel:Mt(0xf2b705,{roughness:.45,metalness:.3}),steel:Mt(0x9aa1a8,{roughness:.35,metalness:.8}),red:new THREE.MeshBasicMaterial({color:0xe03a2a,transparent:true,opacity:.18,depthWrite:false}),prop:Mt(0xd86a1b,{roughness:.5,metalness:.4}),wood:Mt(0x9a7148),bolt:Mt(0x8b1d1d,{roughness:.4,metalness:.5}),stair:Mt(0x2f5f9a,{roughness:.5,metalness:.3}),rim:Mt(0xb9bdc2,{roughness:.3,metalness:.75}),orange:Mt(0xe8641c,{roughness:.45,metalness:.25}),beam:Mt(0x2b2f34,{roughness:.45,metalness:.5}),hole:new THREE.MeshBasicMaterial({color:0x07090b}),rub:Mt(0x111111,{roughness:.95}),pin:Mt(0xd8261c,{roughness:.4,metalness:.4})};
+const mesh=(g,m,cast=true)=>{const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=true;return o};
+const box=(par,w,h,d,m,x,y,z)=>{const o=mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);par.add(o);return o};
+const gnd=mesh(new THREE.CircleGeometry(400,64),M.gnd,false);gnd.rotation.x=-PI/2;sc.add(gnd);
+const pad=mesh(new THREE.CircleGeometry(R+36,128),M.sand,false);pad.rotation.x=-PI/2;pad.position.y=0.01;sc.add(pad);
+for(let i=0;i<9;i++){const a=i/9*TAU+0.3,r=320+((i*37)%80),w=60+((i*53)%70),h=14+((i*29)%14);const m=mesh(new THREE.CylinderGeometry(w*0.42,w*0.5,h,6,1),Mt(i%2?0xb48a6b:0xa57b5e),false);m.position.copy(pol(a,r,h/2-1));sc.add(m)}
+const ring=new THREE.Mesh(new THREE.RingGeometry(R-0.05,R+0.05,160),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));ring.rotation.x=-PI/2;ring.position.y=0.02;sc.add(ring);
+const road=new THREE.Mesh(new THREE.RingGeometry(R+9,R+16,160),new THREE.MeshBasicMaterial({color:0xd8c39b,transparent:true,opacity:.35}));road.rotation.x=-PI/2;road.position.y=0.015;sc.add(road);
+for(let i=0;i<17;i++){const b=mesh(new THREE.BoxGeometry(0.3,0.08,0.3),Mt(0xbdb7ae));b.position.copy(pol(i*TH/2,R,0.04));sc.add(b)}
+const excl=new THREE.Mesh(new THREE.CircleGeometry(7.5,64),M.red);excl.rotation.x=-PI/2;excl.position.y=0.03;sc.add(excl);
+// texto en textura
+function label(txt,w,h,bg='#f2b705',fg='#111',fs=46){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.font=`700 ${fs}px Inter,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';
+  const L=txt.split('\n');L.forEach((l,i)=>x.fillText(l,c.width/2,c.height*(i+0.5)/L.length));const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx}))}
+
+/* placa con bolsillos */
+const lineBetween=(o,a,b)=>{const d=b.clone().sub(a),l=d.length();o.position.copy(a).add(b).multiplyScalar(0.5);o.scale.set(1,Math.max(l,0.001),1);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())};
+// bolsillo trapezoidal: angosto arriba, ancho abajo (cola de milano); la cuña entra por abajo y calza arriba
+const PKT={yt:0.21,yb:-0.21,wt:0.24,wb:0.44},WDG={h:0.26,wt:0.25,wb:0.374},DY_IN=0.05,DY_ENT=-0.08;
+const trap=(wt,wb,yt,yb)=>{const sh=new THREE.Shape();sh.moveTo(-wb/2,yb);sh.lineTo(wb/2,yb);sh.lineTo(wt/2,yt);sh.lineTo(-wt/2,yt);sh.closePath();return sh};
+const extr=(sh,d)=>new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false});
+function pocketMesh(g,p,s){const ph=s*Math.asin(pocketX(p)/R),pk=new THREE.Group();pk.position.set(R*Math.sin(ph),pocketY(p),R*Math.cos(ph)-R);pk.rotation.y=ph;g.add(pk);
+  // soldado sobre la cara exterior, sin perforar la chapa: la cara interior queda lisa para la lona
+  const {yt,yb,wt,wb}=PKT;
+  const outer=trap(wt+0.18,wb+0.24,yt+0.1,yb-0.2);outer.holes.push(trap(wt,wb,yt,yb));
+  const dbl=mesh(extr(outer,0.012),M.fl);pk.add(dbl);
+  const fl=mesh(new THREE.ShapeGeometry(trap(wt,wb,yt,yb)),Mt(0xc9a227,{roughness:.6}),false);fl.position.z=0.004;pk.add(fl);
+  // rieles laterales en cola de milano: pared + labio que se monta sobre el borde de la cuña
+  for(const sx of[-1,1]){const a=V(sx*wt/2,yt+0.05,0),b=V(sx*wb/2,yb-0.07,0),d=b.clone().sub(a),len=d.length();let n=V(d.y,-d.x,0).normalize();if(n.x*sx<0)n.negate();
+    const mid=a.clone().add(b).multiplyScalar(0.5),rz=Math.atan2(d.y,d.x)-PI/2;
+    const w=box(pk,0.03,len,0.095,M.steel,0,0,0);w.position.copy(mid.clone().add(n.clone().multiplyScalar(0.015))).setZ(0.0475);w.rotation.z=rz;
+    const lp=box(pk,0.065,len,0.02,M.steel,0,0,0);lp.position.copy(mid.clone().add(n.clone().multiplyScalar(-0.0025))).setZ(0.105);lp.rotation.z=rz}
+  // tope superior soldado (cierra la parte angosta)
+  box(pk,wt+0.1,0.035,0.095,M.steel,0,yt+0.035,0.0475);
+  // orejeta de traba soldada sobre la chapa, debajo de la cuña; agujero para el perno de seguridad
+  box(pk,0.025,0.14,0.09,M.steel,0,-0.29,0.045);
+  for(const x of[-0.0135,0.0135]){const h=mesh(new THREE.CircleGeometry(0.016,12),M.hole,false);h.position.set(x,DY_IN-0.30,0.045);h.rotation.y=x>0?PI/2:-PI/2;pk.add(h)}
+  const sg=label('IZAJE\n≤ 1,1 t',0.22,0.14,'#f2b705','#111',58);sg.position.set(0.45*(s>0?1:-1),0.05,0.026);pk.add(sg);
+  return pk}
+function plateMesh(p){
+  const g=new THREE.Group(),w=p.w,h=p.h;
+  const sh=mesh(new THREE.CylinderGeometry(R,R,h,Math.max(8,Math.round(w*40)),1,true,-w/2,w),M.plate);sh.position.set(0,h/2,-R);g.add(sh);
+  const vfl=(ph,hh)=>{const m=mesh(new THREE.BoxGeometry(0.1,hh,0.18),M.fl);const r=R+0.09;m.position.set(r*Math.sin(ph),hh/2,r*Math.cos(ph)-R);m.rotation.y=ph;g.add(m)};
+  const e=0.012;vfl(-w/2+e,h);vfl(w/2-e,h);{const n=Math.round(w*R/2);for(let j=1;j<n;j++)vfl(-w/2+w*j/n,h)}
+  const hband=y=>{const o=mesh(new THREE.CylinderGeometry(R+0.17,R+0.17,0.08,Math.max(8,Math.round(w*40)),1,true,-w/2,w),M.fl);o.position.set(0,y,-R);g.add(o);
+    const cap=mesh(new THREE.RingGeometry(R,R+0.17,Math.max(8,Math.round(w*40)),1,-w/2-PI/2,w),M.fl);cap.rotation.x=-PI/2;cap.position.set(0,y+0.04,-R);g.add(cap)};
+  hband(0.04);hband(h-0.04);if(h>2)hband(h/2);
+  for(let y=0.25;y<h-0.1;y+=0.3){const ph=w/2-0.03,r=R+0.12,m=mesh(new THREE.BoxGeometry(0.34,0.035,0.035),M.fl,false);m.position.set(r*Math.sin(ph),y,r*Math.cos(ph)-R);m.rotation.y=ph;g.add(m)}
+  if(p.k==1){const rr=R+0.2,y=h-0.4,pts=[];for(let q=0;q<=24;q++){const th=-w/2+w*q/24;pts.push(V(rr*Math.sin(th),y,rr*Math.cos(th)-R))}g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,0.012,6),Mt(0x8a9096,{metalness:.8,roughness:.35}),false))}
+  p.pk=[-1,1].map(s=>pocketMesh(g,p,s));
+  if(p.k==1)for(const sd of[-1,1]){const ph=sd*(w/2-0.6/R),r=R+0.12,a=new THREE.Group();a.position.set(r*Math.sin(ph),h,r*Math.cos(ph)-R);a.rotation.y=ph;g.add(a);
+    box(a,0.02,0.14,0.12,M.yel,0,0.07,0);const ey=mesh(new THREE.TorusGeometry(0.03,0.01,8,16),M.yel);ey.rotation.y=PI/2;ey.position.set(0,0.1,0);a.add(ey)}
+  p.ctr=V(0,h/2,-sag(p)*0.6);
+  sc.add(g);g.matrixAutoUpdate=false;return g}
+plates.forEach(p=>p.g=plateMesh(p));
+const setM=(p,m)=>{p.g.matrix.copy(m);p.g.matrixWorldNeedsUpdate=true;p.g.updateMatrixWorld(true)};
+const W=(p,v)=>p.g.localToWorld(v.clone());
+
+/* camión con carretón (estacionado) */
+function makeTruck(a){const g=new THREE.Group();sc.add(g);const th=Math.atan2(-Math.sin(a),Math.cos(a));// avanza en sentido antihorario
+  g.position.copy(pol(a,RTR));g.rotation.y=-a;
+  const wheel=(x,z,r,w=0.34)=>{const t=mesh(new THREE.CylinderGeometry(r,r,w,32),M.tire);t.rotation.z=PI/2;t.position.set(x,r,z);g.add(t);const rim=mesh(new THREE.CylinderGeometry(r*0.55,r*0.55,w+0.02,24),M.rim);rim.rotation.z=PI/2;rim.position.set(x,r,z);g.add(rim)};
+  const sh=new THREE.Shape();sh.moveTo(0,1.05);sh.lineTo(2.32,1.05);sh.lineTo(2.35,2.15);sh.quadraticCurveTo(2.28,2.35,2.2,3.2);sh.quadraticCurveTo(2.15,3.5,1.9,3.55);sh.lineTo(0.15,3.55);sh.quadraticCurveTo(0,3.55,0,3.4);sh.lineTo(0,1.05);
+  const cg=new THREE.ExtrudeGeometry(sh,{depth:2.24,bevelEnabled:true,bevelThickness:0.08,bevelSize:0.08,bevelSegments:4,curveSegments:10});cg.rotateY(-PI/2);cg.translate(1.12,0,0);
+  const cab=mesh(cg,M.white);cab.position.z=8.0;g.add(cab);box(g,2.2,1.0,0.04,M.glass,0,2.75,10.36);box(g,2.0,0.7,0.06,M.dark,0,1.75,10.42);box(g,2.5,0.36,0.3,M.dark,0,1.05,10.4);
+  box(g,1.0,0.3,9.5,M.dark,0,0.95,5.6);for(const x of[-1.08,1.08])wheel(x,9.3,0.53);for(const z of[4.9,3.5])for(const x of[-0.78,-1.12,0.78,1.12])wheel(x,z,0.5,0.3);
+  box(g,2.55,0.18,13.6,M.deck,0,1.36,0);for(const x of[-1.25,1.25])box(g,0.08,0.28,13.6,M.dark,x,1.24,0);for(let z=6.6;z>-6.8;z-=1.1)box(g,2.4,0.03,0.08,M.wood,0,1.47,z);
+  for(const z of[-3.4,-4.8,-6.2])for(const x of[-0.78,-1.12,0.78,1.12])wheel(x,z,0.5,0.3);
+  return g}
+const TRK=AT.map(makeTruck);
+
+/* manipulador telescópico */
+const tele=new THREE.Group();sc.add(tele);
+{const g=tele,wheel=(x,z)=>{const t=mesh(new THREE.CylinderGeometry(0.66,0.66,0.55,32),M.tire);t.rotation.z=PI/2;t.position.set(x,0.66,z);g.add(t);const r=mesh(new THREE.CylinderGeometry(0.36,0.36,0.57,20),M.rim);r.rotation.z=PI/2;r.position.set(x,0.66,z);g.add(r)};
+ box(g,2.1,0.9,5.2,M.orange,0,1.15,0);for(const x of[-1.15,1.15])for(const z of[1.75,-1.75])wheel(x,z);
+ for(const x of[-1.15,1.15])for(const z of[1.75,-1.75])box(g,0.62,0.12,1.5,M.orange,x,1.4,z);
+ const cab=new THREE.Group();cab.position.set(-0.8,1.6,0.35);g.add(cab);box(cab,0.95,1.5,2.0,M.dark,0,0.75,0);box(cab,0.97,1.15,1.6,M.glass,0,0.85,0.05);box(cab,1.02,0.08,2.08,M.orange,0,1.52,0);
+ box(g,0.62,0.95,2.3,M.orange,0.78,2.05,-1.2);box(g,0.3,0.3,0.6,M.dark,0.78,2.6,-1.9);
+ g.userData.stab=[-1,1].map(s=>{const q=new THREE.Group();q.position.set(s*1.0,1.2,2.55);g.add(q);const a=box(q,0.2,0.9,0.25,M.orange,s*0.35,-0.3,0);const pd=box(q,0.55,0.08,0.55,M.dark,s*0.5,-0.78,0);return q})}
+const boomA=mesh(new THREE.BoxGeometry(0.56,0.62,1),M.orange),boomB=mesh(new THREE.BoxGeometry(0.44,0.5,1),M.orange),boomC=mesh(new THREE.BoxGeometry(0.34,0.4,1),M.orange),lcyl=mesh(new THREE.BoxGeometry(0.16,0.16,1),M.rim),head=mesh(new THREE.BoxGeometry(0.5,0.5,0.5),M.dark);sc.add(boomA,boomB,boomC,lcyl,head);
+const boxAlong=(o,a,b)=>{const d=b.clone().sub(a),l=d.length();o.position.copy(a).add(b).multiplyScalar(0.5);o.scale.set(1,1,Math.max(l,0.001));o.lookAt(b)};
+
+/* balancín de 2 lenguas */
+const tool=new THREE.Group();sc.add(tool);tool.matrixAutoUpdate=false;
+const sleeves=[-1,1].map(s=>{const q=new THREE.Group();tool.add(q);box(q,0.5,0.42,0.34,M.yel,0,0,0);box(q,0.16,0.42,0.16,M.yel,0,-0.42,0);box(q,0.09,0.13,0.12,M.yel,0,-0.69,0);
+  // cuña trapezoidal en marco de placa (x tangente, y hacia arriba de la placa, z hacia afuera)
+  const wg=new THREE.Group();wg.position.set(0,-(TONGUE-INS),0);wg.rotation.x=-PI/2;q.add(wg);
+  const wd=mesh(extr(trap(WDG.wt,WDG.wb,WDG.h/2,-WDG.h/2),0.075),Mt(0xd99a00,{roughness:.45,metalness:.35}));wd.position.z=0.006;wg.add(wd);
+  for(const x of[-0.07,0.07])box(wg,0.035,0.2,0.16,M.yel,x,0,0.08);
+  {const hp=mesh(new THREE.CylinderGeometry(0.03,0.03,0.22,12),M.steel);hp.rotation.z=PI/2;hp.position.set(0,0,0.13);wg.add(hp)}
+  // horquilla de traba bajo la cuña: abraza la orejeta soldada en la placa; el perno pasa por las dos chapas y la orejeta
+  for(const x of[-0.03,0.03])box(wg,0.02,0.23,0.084,M.yel,x,-WDG.h/2-0.115+0.0,0.048);
+  {const gt=mesh(new THREE.CylinderGeometry(0.024,0.024,0.05,12),M.yel);gt.rotation.z=PI/2;gt.position.set(0.065,-0.30,0.045);wg.add(gt)}
+  const pin=new THREE.Group();pin.position.set(0,-0.30,0.045);wg.add(pin);
+  {const c=mesh(new THREE.CylinderGeometry(0.014,0.014,0.17,10),M.steel);c.rotation.z=PI/2;pin.add(c);const k=mesh(new THREE.SphereGeometry(0.026,12,10),M.pin);k.position.x=0.1;pin.add(k);
+   const rg=mesh(new THREE.TorusGeometry(0.03,0.006,6,16),M.pin);rg.position.set(0.13,0,0);rg.rotation.y=PI/2;pin.add(rg)}
+  q.userData.pin=pin;
+  
+  const hy=mesh(new THREE.CylinderGeometry(0.05,0.05,1,12),M.rim);hy.rotation.z=PI/2;tool.add(hy);q.userData.hy=hy;return q});
+box(tool,7.4,0.26,0.22,M.beam,0,0,0);for(const x of[-3.55,3.55])box(tool,0.1,0.32,0.28,M.yel,x,0,0);
+box(tool,1.1,0.14,0.9,M.beam,0,0.3,0);for(const x of[-0.35,0.35])box(tool,0.12,0.36,0.32,M.beam,x,0.5,0);{const pv=mesh(new THREE.CylinderGeometry(0.06,0.06,0.9,12),M.steel);pv.rotation.z=PI/2;pv.position.set(0,0.62,0);tool.add(pv)}
+{const l1=label('BALANCÍN 2 LENGUAS · CMU 2,5 t',2.6,0.2,'#f2b705','#111',40);l1.position.set(-2.0,0,0.112);l1.rotation.z=PI;tool.add(l1);const l2=l1.clone();l2.rotation.set(0,PI,PI);l2.position.set(2.0,0,-0.112);tool.add(l2)}
+function setXs(xs){sleeves.forEach((q,i)=>{const s=i?1:-1;q.position.x=s*xs;const hy=q.userData.hy;hy.position.set(s*xs/2,0.0,0.14);hy.scale.set(1,Math.max(xs,0.01),1)})}
+
+/* puntales, estacas, escalera, bulones */
+const props=[0,1,2,3].map(()=>{const g=new THREE.Group();const a=mesh(new THREE.CylinderGeometry(0.05,0.05,1,8),M.prop);const b=mesh(new THREE.CylinderGeometry(0.035,0.035,1,8),M.steel);const bp=mesh(new THREE.BoxGeometry(0.3,0.04,0.3),M.steel);g.add(a,b,bp);g.userData={a,b,bp};sc.add(g);return g});
+function setProp(g,base,top){const {a,b,bp}=g.userData;g.userData.base=base.clone();g.userData.top=top.clone();const m=base.clone().lerp(top,0.55);lineBetween(a,base,m);lineBetween(b,m,top);bp.position.copy(base)}
+const pins=[0,1,2].map(()=>{const m=mesh(new THREE.CylinderGeometry(0.022,0.022,1.0,10),Mt(0xd9a21b,{metalness:.6,roughness:.35}));m.visible=false;sc.add(m);return m});
+const STH=3.0,ANCH=V(0,STH+2.0,-0.05);   // plataforma a 3 m; ojal de anclaje 2 m sobre la plataforma
+function burritoMesh(){const g=new THREE.Group();const H=STH,N=10,run=0.2;
+  const post=(x,z,h,y0=0)=>{const o=mesh(new THREE.BoxGeometry(0.05,h,0.05),M.stair);o.position.set(x,y0+h/2,z);g.add(o)};
+  post(-0.4,0.35,H+1.1);post(0.4,0.35,H+1.1);post(-0.4,-0.35,H+1.1);post(0.4,-0.35,H+1.1);
+  // arriostramiento de la torre
+  for(const x of[-0.4,0.4]){const c=mesh(new THREE.CylinderGeometry(0.018,0.018,1,6),M.stair);lineBetween(c,V(x,0.1,0.35),V(x,H-0.1,-0.35));g.add(c)}
+  const pl=mesh(new THREE.BoxGeometry(0.9,0.06,0.8),M.steel);pl.position.y=H;g.add(pl);
+  box(g,0.9,0.12,0.02,M.stair,0,H+0.09,0.39);box(g,0.02,0.12,0.8,M.stair,0.44,H+0.09,0);box(g,0.02,0.12,0.8,M.stair,-0.44,H+0.09,0);
+  for(let i=1;i<N;i++){const st=mesh(new THREE.BoxGeometry(0.8,0.04,0.24),M.steel);st.position.set(0,i*H/N,-0.35-(N-i)*run);g.add(st)}
+  const z0=-0.35-N*run;
+  for(const x of[-0.42,0.42]){const sg=mesh(new THREE.CylinderGeometry(0.03,0.03,1,8),M.stair);lineBetween(sg,V(x,0.05,z0),V(x,H,-0.35));g.add(sg);
+    const hr=mesh(new THREE.CylinderGeometry(0.02,0.02,1,8),M.stair);lineBetween(hr,V(x,0.95,z0+0.1),V(x,H+1.05,-0.35));g.add(hr);
+    post(x,z0+0.1,0.95);}
+  for(const y of[H+0.55,H+1.05]){const t=mesh(new THREE.BoxGeometry(0.85,0.04,0.04),M.stair);t.position.set(0,y,0.35);g.add(t);for(const x of[-0.4,0.4]){const sd=mesh(new THREE.BoxGeometry(0.04,0.04,0.75),M.stair);sd.position.set(x,y,0);g.add(sd)}}
+  for(const x of[-0.4,0.4])for(const z of[0.35,z0]){const w=mesh(new THREE.CylinderGeometry(0.09,0.09,0.05,12),M.tire);w.rotation.z=PI/2;w.position.set(x,0.09,z);g.add(w)}
+  sc.add(g);return g}
+const burr=burritoMesh(),burrS=pol(-4.5/R,R+2.6);let boltIM;
+const lany=mesh(new THREE.CylinderGeometry(0.01,0.01,1,6),Mt(0xe0641c),false);lany.visible=false;sc.add(lany);
+const srl=mesh(new THREE.BoxGeometry(0.16,0.2,0.1),Mt(0x6b7280,{metalness:.4,roughness:.5}));srl.visible=false;sc.add(srl);
+
+/* cuadrilla */
+const ROLES=[['Operador de manipulador',0x2f6fd6,'en cabina, a la vista de la carga'],['Líder de maniobra',0x37b3d8,'controla la zona; puntales y estaca horizontal con la placa quieta'],['Operario de junta',0xf2c200,'estacas, escalera, bulones de junta'],['Operario 2',0xf2c200,'estacas, bulones verticales, puntales']];
+$('crew').innerHTML=ROLES.map(([n,c,d])=>`<li><i style="background:#${c.toString(16).padStart(6,'0')}"></i>${n}<small>${d}</small></li>`).join('');
+const crew=ROLES.map(([,c],i)=>{const g=new THREE.Group();const suit=Mt(0x1d2430);
+  const lg=[-0.11,0.11].map(x=>{const l=mesh(new THREE.CylinderGeometry(0.075,0.07,0.85,8),suit);l.geometry.translate(0,-0.42,0);l.position.set(x,0.88,0);g.add(l);return l});
+  const tor=mesh(new THREE.CylinderGeometry(0.2,0.17,0.62,10),suit);tor.position.y=1.2;g.add(tor);
+  const vest=mesh(new THREE.CylinderGeometry(0.215,0.185,0.36,10),Mt(c,{roughness:.5}));vest.position.y=1.26;g.add(vest);
+  for(const y of[0.62,0.98])for(const x of[-0.11,0.11]){const b=mesh(new THREE.CylinderGeometry(0.078,0.078,0.04,8),Mt(0xdddddd,{roughness:.3}),false);b.position.set(x,y,0);g.add(b)}
+  const ar=[-0.25,0.25].map(x=>{const a=mesh(new THREE.CylinderGeometry(0.055,0.05,0.62,8),suit);a.geometry.translate(0,-0.3,0);a.position.set(x,1.48,0);g.add(a);return a});
+  const hd=mesh(new THREE.SphereGeometry(0.12,12,10),Mt(0x8a6a52));hd.position.y=1.66;g.add(hd);
+  const hm_=mesh(new THREE.SphereGeometry(0.15,14,8,0,TAU,0,PI/2),Mt(0xf4f4f2,{roughness:.35}));hm_.position.y=1.7;g.add(hm_);
+  const brim=mesh(new THREE.CylinderGeometry(0.19,0.19,0.02,14),hm_.material);brim.position.y=1.7;g.add(brim);
+  if(i==2){const hm2=Mt(0xe0641c,{roughness:.6});for(const sx of[-1,1]){const st=mesh(new THREE.BoxGeometry(0.05,0.6,0.03),hm2,false);st.position.set(sx*0.09,1.25,0.2);st.rotation.z=sx*0.18;g.add(st);const bk=st.clone();bk.position.z=-0.2;g.add(bk)}
+    for(const z of[0.2,-0.2]){const w=mesh(new THREE.BoxGeometry(0.42,0.05,0.03),hm2,false);w.position.set(0,1.0,z);g.add(w)}
+    const dr=mesh(new THREE.TorusGeometry(0.035,0.01,6,14),M.steel,false);dr.position.set(0,1.42,-0.22);g.add(dr)}
+  g.userData={lg,ar,pos:V(30,0,0),y:0,face:0,ph:0};sc.add(g);return g});
+
+/* ---------- estado por tiempo ---------- */
+function telePose(t){let m=null;for(const x of tMoves){if(x.t0>t)break;m=x}
+  if(!m){const p0=plates[0],E=stackM(p0).multiply(toolInPlate(p0,3.25)),o=dec(E).p,a=AT[0],r=Math.hypot(o.x,o.z)+DP;return{p:pol(a,r),th:Math.atan2(-Math.cos(a),-Math.sin(a)),moving:false}}
+  const sl=m.path.len*(t>=m.t1?1:ss(seg(t,m.t0,m.t1))),xy=pathAt(m.path,sl);
+  let th=angLerp(m.th0,pathTh(m.path,sl)+(m.rev?PI:0),ss(sl/4));if(m.fixTh!=null)th=angLerp(th,m.fixTh,ss(seg(sl,m.path.len-3,m.path.len)));
+  return{p:V(xy[0],0,xy[1]),th,moving:t>=m.t0&&t<m.t1,rev:m.rev}}
+function xsAt(t){let x=3.25;for(const s of slides){if(t>=s.t1)x=s.to;else if(t>=s.t0){x=lerp(s.from,s.to,ss((t-s.t0)/(s.t1-s.t0)));break}else break}return x}
+// pose de la herramienta (mundo) y placa enganchada
+function toolPose(t){let o=segAt(t);if(o.type=='pau'){const i=S.indexOf(o);let j=i-1;while(j>=0&&S[j].type=='pau')j--;if(j>=0){o=S[j];t=o.t1-0.001}}
+  const u=clamp((t-o.t0)/(o.t1-o.t0),0,1),tp=telePose(t),TM=teleM(tp.p,tp.th),p=o.p;
+  const empty=TM.clone().multiply(EMPTY);
+  if(!p)return{M:empty,att:null};
+  const xs=pocketX(p),Mtp=toolInPlate(p,xs);
+  if(o.type=='pick'){const E=stackM(p).multiply(Mtp),Ei=stackM(p).multiply(toolInPlate(p,xs,DY_ENT)),A=trans(Ei,V(0,0.8,0)),L=trans(E,V(0,1.0,0));
+    if(u<0.25)return{M:mix(empty,A,ss(u/0.25)),att:null,lock:0};if(u<0.37)return{M:mix(A,Ei,ss(seg(u,0.25,0.37))),att:null,lock:0};
+    if(u<0.46)return{M:mix(Ei,E,ss(seg(u,0.37,0.46))),att:null,lock:0};
+    if(u<0.54)return{M:E,att:p,lock:ss(seg(u,0.46,0.54))};return{M:mix(E,L,ss(seg(u,0.54,0.78))),att:p,lock:1}}
+  const Lw=trans(stackM(p).multiply(Mtp),V(0,1.0,0));
+  if(o.type=='rv'){const TM0=teleM(pol(p.S.pickTele.a,p.S.pickTele.r),p.S.pickTele.th),loc=TM0.clone().invert().multiply(Lw);return{M:TM.clone().multiply(loc),att:p,lock:1}}
+  if(o.type=='rot'){const TM0=teleM(pol(p.S.pickTele.a,p.S.pickTele.r),p.S.pickTele.th),loc=TM0.clone().invert().multiply(Lw);return{M:TM.clone().multiply(mix(loc,CARRY(p),ss(u))),att:p,lock:1}}
+  if(o.type=='tr')return{M:TM.clone().multiply(CARRY(p)),att:p,lock:1};
+  const dy=p.k?0.10:0.15,F=finalM(p).multiply(Mtp),Fd=finalM(p,dy).multiply(Mtp),out=V(Math.cos(p.ac),0,Math.sin(p.ac));
+  if(o.type=='pre'){const C0=TM.clone().multiply(CARRY(p)),C1=trans(Fd,out.clone().multiplyScalar(0.6)),Cu=trans(C0,V(0,p.y0+0.35,0));
+    if(u<0.3)return{M:mix(C0,Cu,ss(u/0.3)),att:p,lock:1};if(u<0.6)return{M:mix(Cu,C1,ss(seg(u,0.3,0.6))),att:p,lock:1};return{M:mix(C1,Fd,ss(seg(u,0.6,0.9))),att:p,lock:1}}
+  if(o.type=='gui')return{M:Fd,att:p,lock:1};
+  if(o.type=='asi')return{M:mix(Fd,F,ss(seg(u,0,0.15))),att:p,lock:1};
+  if(o.type=='rel'){if(u<0.15)return{M:F,att:p,lock:1-ss(u/0.15)};const Fi=finalM(p).multiply(toolInPlate(p,xs,DY_ENT));if(u<0.28)return{M:mix(F,Fi,ss(seg(u,0.15,0.28))),att:null,lock:0};
+    const R1=trans(Fi,out.clone().multiplyScalar(0.5));if(u<0.45)return{M:mix(Fi,R1,ss(seg(u,0.28,0.45))),att:null,lock:0};return{M:mix(R1,empty,ss(seg(u,0.45,1))),att:null,lock:0}}
+  return{M:empty,att:null}}
+function plateMatrix(p,t,tp){if(t<p.S.pick.t0+p.S.pick.dur*60*0.46)return stackM(p);
+  if(t>=p.S.rel.t0+p.S.rel.dur*60*0.2)return finalM(p);
+  if(tp.att===p)return tp.M.clone().multiply(toolInPlate(p,pocketX(p)).invert());
+  return finalM(p)}
+
+/* ---------- actualización ---------- */
+let stairHand=null,t=0,playing=false,speed=60,snap=true,view='gen',last=0;
+function crewTargets(t,o,u,tp){const p=o.p||segAt(Math.max(0,o.t0-1)).p||plates[0];const tg=[];
+  const tm=telePose(t);const TM=teleM(tm.p,tm.th);
+  tg[0]={p:V(-0.78,0,0.4).applyMatrix4(TM),y:1.25,look:V(0,1.2,8).applyMatrix4(TM)};
+  const wait=(i,da,r)=>{tg[i]={p:pol(p.ac+da,r),y:0,look:pol(p.ac,R,1)}};
+  if(o.type=='ats'||o.type=='pau'){const G=pol(1.35,R+13);[1,2,3].forEach((i,j)=>{tg[i]={p:G.clone().add(pol(j*2.1,1.2)),y:0,look:G}});return tg}
+  if(o.type=='rep'){[2,3].forEach((i,j)=>{const a=u*PI+j*PI;tg[i]={p:pol(a,R+0.6),y:0,look:V(0,0,0)}});tg[1]={p:V(0,0,0.6),y:0,look:pol(u*PI,R)};return tg}
+  // líder de maniobra: controla la zona de exclusión mientras la placa se mueve
+  tg[1]={p:pol(p.ac+0.62,R+9.5),y:0,look:W(p,p.ctr)};
+  [2,3].forEach((i,j)=>wait(i,-0.5-j*0.05,R+3.6+j*0.5));
+  if(o.type=='gui'||o.type=='asi'||(o.type=='pre'&&u>0.92)||o.type=='rel'){
+    const ms=p.half?[-2,2]:[-5,5],at=(i,a,r,y=0,lk=null)=>{tg[i]={p:pol(a,r),y,look:lk||pol(a,R,p.y0+0.8)}};
+    if(o.type=='rel'&&u>0.15){[2,3].forEach((i,j)=>wait(i,-0.42-j*0.06,R+3.2+j*0.4));return tg}
+    if(p.i==0&&o.type=='gui'){if(u<0.5){at(1,p.a0+p.w*0.18+0.03,R+2.8);at(3,p.a0+p.w*0.82-0.03,R+2.8);at(2,p.ac+(p.k?ms[0]:-4.6)/R,R+(p.k?0.8:1.0))}
+      else{at(1,p.ac+0.3,R+5.5);if(p.k){at(2,p.ac+ms[0]/R,R+0.8);at(3,p.ac+ms[1]/R,R+0.8)}else{at(2,p.ac-4.6/R,R+1.0);at(3,p.ac+4.6/R,R+1.0)}}return tg}
+    if(o.type=='gui'||o.type=='pre'){if(p.k){at(2,p.ac+ms[0]/R,R+0.8);at(3,p.ac+ms[1]/R,R+0.8);at(1,p.a0-1.2/R,R+0.8)}else{at(2,p.a0+0.55/R,R+0.7);at(3,p.a0+1.2/R,R+0.8)}return tg}
+    if(o.type=='asi'){if(p.k){const up=u>0.35&&u<0.6;tg[2]={p:pol(p.a0,R+(up?0.7:1.6)),y:up?STH:0,look:pol(p.a0,R,p.y0+1.5)};at(1,p.a0-0.7/R,R+3.4);
+        const sI=Math.min(2,Math.floor(seg(u,0.55,0.85)*3)),pos=(p.half?[-2,0,2]:[-5,1,5])[sI];at(3,p.ac+pos/R,R+0.7)}
+      else{at(2,p.a0+0.6/R,R+0.75);at(3,p.a0-0.6/R,R+0.75)}return tg}}
+  return tg}
+function update(dts){const o=segAt(t),u=clamp((t-o.t0)/(o.t1-o.t0),0,1);
+  // manipulador
+  const tm=telePose(t);tele.position.copy(tm.p);tele.rotation.y=tm.th;tele.updateMatrixWorld(true);
+  const stab=!tm.moving&&['pick','rot','pre','gui','asi','rel'].includes(o.type)?1:0;tele.userData.stab.forEach(q=>{q.children[0].scale.y=lerp(0.35,1,stab);q.children[0].position.y=lerp(-0.1,-0.3,stab);q.children[1].position.y=lerp(-0.25,-0.78,stab)});
+  // herramienta
+  const xs=xsAt(t);setXs(xs);const tp=toolPose(t);tool.matrix.copy(tp.M);tool.matrixWorldNeedsUpdate=true;tool.updateMatrixWorld(true);
+  sleeves.forEach(q=>{q.userData.pin.position.x=lerp(0.11,0,tp.lock??0)});
+  // pluma: del pivote al acople
+  const piv=V(0,2.45,-2.3).applyMatrix4(tele.matrixWorld),tip=V(0,0.75,0).applyMatrix4(tool.matrixWorld),L=piv.distanceTo(tip);
+  const kA=piv.clone().lerp(tip,Math.min(0.98,6.2/L)),kB=piv.clone().lerp(tip,Math.min(0.98,5.6/L));
+  boxAlong(boomA,piv,kA);boxAlong(boomB,kB,kB.clone().lerp(tip,0.6));boxAlong(boomC,kB.clone().lerp(tip,0.55),tip);
+  boxAlong(lcyl,V(0,1.5,0.4).applyMatrix4(tele.matrixWorld),piv.clone().lerp(kA,0.55).add(V(0,-0.3,0)));head.position.copy(tip);head.quaternion.copy(dec(tool.matrixWorld).q);
+  // placas
+  let nI=0,nS=0;for(const p of plates){setM(p,plateMatrix(p,t,tp));if(t>=p.S.asi.t0+p.S.asi.dur*60*0.2){p.k?nS+=p.w/TH:nI+=p.w/TH}}
+  $('kI').textContent=fmtN(nI);$('kS').textContent=fmtN(nS);
+  // bulones
+  let nb=0;while(nb<boltList.length&&boltList[nb].t<=t)nb++;boltIM.count=nb;$('kB').textContent=nb;
+  // zona de exclusión
+  let dz=null;const susp=['rv','rot','tr'].includes(o.type)||(o.type=='pick'&&u>0.4)||(o.type=='pre'&&u<0.92);if(susp&&o.p)dz=W(o.p,o.p.ctr);
+  excl.visible=!!dz;if(dz)excl.position.set(dz.x,0.03,dz.z);
+  // puntales
+  props.forEach(g=>g.visible=false);
+  for(const k of[0,1]){const f=plates.find(q=>q.k==k&&q.i==0),last=plates.find(q=>q.k==k&&q.half);const g0=f.S.gui;if(t<g0.t0||t>=S.at(-1).t0+S.at(-1).dur*60*0.6)continue;if(k==0&&t>=S.at(-1).t0+S.at(-1).dur*60*0.3)continue;
+    const v=ss(seg(t,g0.t0,g0.t0+g0.dur*60*0.7));[0.18,0.82].forEach((fr,j)=>{const a=f.a0+f.w*fr,base=pol(a,R+2.9,0),top=pol(a,R+0.2,f.y0+f.h*0.68),lay=pol(a+0.12,R+3.2,0.05);const g=props[k*2+j];g.visible=true;setProp(g,lay.clone().lerp(base,v),pol(a+0.12,R+5.6,0.05).lerp(top,v))})}
+  // estacas guía
+  pins.forEach(m=>m.visible=false);
+  if(o.p&&(o.type=='gui'||(o.type=='asi'&&u<0.6))){const p=o.p,k=o.type=='gui'?ss(seg(u,0.1,0.6)):1;
+    if(p.k){const ms=p.half?[-2,2]:[-5,5];ms.forEach((m,i)=>{pins[i].visible=true;pins[i].position.copy(pol(p.ac+m/R,R+0.1,H1+0.15+(1-k)*0.9));pins[i].rotation.set(0,0,0)});
+      if(p.i>0){const y=p.y0+0.1+2*0.25,P=pol(p.a0-(0.15+0.7*(1-k))/R,R+0.1,y);pins[2].visible=true;pins[2].position.copy(P);pins[2].lookAt(P.clone().add(V(-Math.sin(p.a0),0,Math.cos(p.a0))));pins[2].rotateX(PI/2)}}
+    else if(p.i>0){[[p.y0+p.h*0.5],[p.y0+0.15]].forEach(([y],i)=>{const P=pol(p.a0-(0.15+0.5*(1-k))/R,R+0.12,y);pins[i].visible=true;pins[i].position.copy(P);pins[i].lookAt(P.clone().add(V(-Math.sin(p.a0),0,Math.cos(p.a0))));pins[i].rotateX(PI/2)})}}
+  // cuadrilla
+  const tg=crewTargets(t,o,u,tp);
+  if(o.type=='gui'&&o.p&&o.p.i==0&&u<0.5)[1,3].forEach((i,j)=>{const g=props[o.p.k*2+j];if(!g.visible||!g.userData.base)return;const B=g.userData.base,Tp=g.userData.top,h=V(Tp.x-B.x,0,Tp.z-B.z).normalize(),tn=V(-h.z,0,h.x).multiplyScalar(j?-0.45:0.45);tg[i]={p:B.clone().setY(0).add(h.multiplyScalar(0.7)).add(tn),y:0,look:Tp.clone()}});
+  const zones=[];if(dz)zones.push([dz.x,dz.z,8.0]);if(tm.moving)zones.push([tm.p.x,tm.p.z,6.0]);
+  {const tt=tool.matrixWorld,ce=V(0,0,0).applyMatrix4(tt);if(tm.moving)zones.push([ce.x,ce.z,4.5])}
+  const inA=(a,a0,w)=>mod(a-a0)<w;
+  const solve=q=>{for(let it=0;it<3;it++){let moved=false;const a=Math.atan2(q.z,q.x),rr=Math.hypot(q.x,q.z);
+      for(const p of plates){if(t<p.S.asi.t0)continue;if(inA(a,p.a0,p.w)&&Math.abs(rr-R)<0.42){const v=pol(a,rr<R?R-0.45:R+0.45);q.x=v.x;q.z=v.z;moved=true}}
+      for(const g of[...TRK,tele]){const l=g.worldToLocal(V(q.x,0.5,q.z));const z0=g===tele?-3:-7.2,z1=g===tele?3.2:11;if(l.x>-1.6&&l.x<1.6&&l.z>z0&&l.z<z1){const opts=[[-1.65-l.x,0],[1.65-l.x,0],[0,z0-0.05-l.z],[0,z1+0.05-l.z]];let b=opts[0];opts.forEach(o2=>{if(Math.hypot(...o2)<Math.hypot(...b))b=o2});const w2=g.localToWorld(V(l.x+b[0],0.5,l.z+b[1]));q.x=w2.x;q.z=w2.z;moved=true}}
+      if(!moved)break}return q};
+  tg.forEach((T_,i)=>{if(!T_||i==0)return;for(let it=0;it<2;it++)for(const [x,z,rz] of zones){const dx=T_.p.x-x,dzz=T_.p.z-z,d=Math.hypot(dx,dzz);if(d<rz){const ux=d>0.01?dx/d:Math.cos(i),uz=d>0.01?dzz/d:Math.sin(i);T_.p=V(x+ux*rz,0,z+uz*rz);T_.y=0}}
+    if(T_.y<0.5)T_.p=solve(T_.p.clone())});
+  stairHand=null;
+  // escalera de plataforma: la lleva el operario de junta; solo va a la junta con la placa asentada
+  {const p=o.p;let goal=burrS.clone();if(p&&p.k){if(o.type=='asi'&&u>0.2&&u<0.65)goal=pol(p.a0,R+0.62);else goal=pol(p.a0-4.5/R,R+2.6)}else if(p)goal=pol(p.a0-4.5/R,R+2.6);
+   const d=goal.clone().sub(burrS);d.y=0;const L=d.length();if(snap||L<0.05)burrS.copy(goal);else{const cp=crew[2].userData.pos;if(Math.hypot(cp.x-burrS.x,cp.z-burrS.z)<1.7)burrS.add(d.clone().multiplyScalar(Math.min(1,0.9*dts/L)));stairHand=burrS.clone().add(d.clone().normalize().multiplyScalar(-0.45)).setY(1.05);tg[2]={p:burrS.clone().add(d.normalize().multiplyScalar(-0.9)),y:0,look:burrS.clone()}}
+   burr.position.copy(burrS);burr.lookAt(0,0,0)}
+  // puntos de trabajo para las manos: estacas, puntales, bulones del momento y la escalera que se lleva
+  const grab=[];pins.forEach(m=>{if(!m.visible)return;const ax=V(0,1,0).applyQuaternion(m.quaternion);grab.push(m.position.clone().add(ax.multiplyScalar(0.42)),m.position.clone().add(ax.multiplyScalar(-0.42)))});
+  props.forEach(g=>{if(!g.visible)return;const {base,top}=g.userData;const f=clamp(0.75/base.distanceTo(top),0,1);grab.push(base.clone().lerp(top,f))});
+  for(const b of boltList){if(b.t>t+75)break;if(b.t>t-120)grab.push(pol(b.a,b.r+0.06,b.y))}
+  const tNow=performance.now()/1000;
+  crew.forEach((g,i)=>{const d=g.userData,T_=tg[i];if(!T_)return;
+    if(snap){d.pos.copy(T_.p);d.y=T_.y}else{const diff=T_.p.clone().sub(d.pos);diff.y=0;const dist=diff.length(),mx=(i==0?20:1.3)*dts;if(dist>mx)diff.multiplyScalar(mx/dist);d.pos.add(diff);if(i>0&&d.y<0.5)solve(d.pos);d.moving=i>0&&dist>0.05;d.y+=(T_.y-d.y)*Math.min(1,dts*(i==0?5:0.8))}
+    if(d.moving&&!snap){d.ph+=dts*4.5;d.face=Math.atan2(T_.p.x-d.pos.x,T_.p.z-d.pos.z)}else{const Lk=T_.look||V(0,0,0);d.face=Math.atan2(Lk.x-d.pos.x,Lk.z-d.pos.z)}
+    const sw=d.moving&&!snap?Math.sin(d.ph)*0.5:0;d.lg[0].rotation.x=sw;d.lg[1].rotation.x=-sw;d.ar[0].rotation.set(-sw*0.8,0,0);d.ar[1].rotation.set(sw*0.8,0,0);
+    // manos: si hay un punto de trabajo al alcance, los brazos van hacia él
+    let hand=null;if(i>0){if(i==2&&stairHand)hand=stairHand;else{let bd=(d.moving&&!snap)?1.1:1.45;const sh=V(d.pos.x,d.y+1.45,d.pos.z);for(const q of grab){const dd=q.distanceTo(sh);if(dd<bd){bd=dd;hand=q}}}}
+    d.hand=hand;if(hand&&!(i==2&&stairHand))d.face=Math.atan2(hand.x-d.pos.x,hand.z-d.pos.z);
+    g.position.set(d.pos.x,d.y,d.pos.z);g.rotation.y=i==0?tm.th:d.face;
+    if(hand){g.updateMatrixWorld(true);const hl=g.worldToLocal(hand.clone());const wob=(i==2&&stairHand)?0:0.035;
+      d.ar.forEach((ar,k)=>{const shL=V(k?0.25:-0.25,1.48,0),tgt=hl.clone().add(V((k?0.07:-0.07),wob*Math.sin(tNow*6+k*1.6),wob*Math.cos(tNow*6+k*1.6))),dir=tgt.sub(shL);
+        if(dir.length()<0.05)dir.set(0,-1,0.2);ar.quaternion.setFromUnitVectors(V(0,-1,0),dir.normalize())})}});
+  // retráctil anticaídas enganchado a la orejeta de la placa ya abulonada (nunca a la escalera ni a la placa colgada)
+  {const w=crew[2];const on=w.userData.y>1.5&&o.p&&o.p.k==1;lany.visible=srl.visible=!!on;if(on){w.updateMatrixWorld(true);const an=o.p.a0-0.6/R,A=pol(an,R+0.12,H1+H2+0.1);
+    srl.position.copy(A).add(V(0,-0.1,0));srl.position.copy(pol(an,R+0.24,H1+H2-0.02));srl.lookAt(0,srl.position.y,0);lineBetween(lany,V(0,1.42,-0.22).applyMatrix4(w.matrixWorld),srl.position.clone().add(V(0,-0.1,0)))}}
+  // textos
+  const clockMin=o.c0+(t-o.t0)/60;$('clk').textContent=hm(clockMin-o.day*1440);$('day').textContent=`Día ${o.day+1} · jornada 07:30–19:30`;
+  $('step').textContent=o.name;$('rule').textContent=o.rule||'';
+  const work=S.filter(x=>x.type!=='pau'&&x.t0<t).reduce((a,x)=>a+Math.min(t,x.t1)-x.t0,0);$('kH').textContent=Math.round(work/3600*ROLES.length);
+  $('tl').value=Math.round(t/T*1000);
+  camUpdate(dts,o,tp);chapHi(o);snap=false}
+const fmtN=n=>{n=Math.round(n*2)/2;return(n%1?Math.floor(n)+'½':n)+'/8½'};
+
+/* ---------- cámaras de detalle ---------- */
+let camOff=null;
+function focusInfo(o,tp){const p=tp.att||o.p||plates.find(q=>t<q.S.rel.t1)||plates[0];
+  if(view=='poc'){const pk=p.pk[1];pk.updateMatrixWorld(true);const c=V(0,0,0).applyMatrix4(pk.matrixWorld),n=V(0,0,1).transformDirection(pk.matrixWorld);const tx=V(1,0,0).transformDirection(pk.matrixWorld);return{c,off:n.multiplyScalar(1.1).add(V(0,0.5,0)).add(tx.multiplyScalar(1.3))}}
+  if(view=='tool'){const c=V(-(xsAt(t)),-(TONGUE-0.2),0).applyMatrix4(tool.matrixWorld),c2=V(0,0,0).applyMatrix4(tool.matrixWorld),side=c.clone().sub(c2).normalize();return{c,off:side.multiplyScalar(3.2).add(V(0,1.8,0)).add(V(0,0,0)).add(V(1.6,0,1.6))}}
+  if(view=='fol'){const c=tele.position.clone().add(V(0,2.5,0)),r=V(c.x,0,c.z).normalize(),tg=V(-r.z,0,r.x);return{c,off:r.multiplyScalar(13).add(V(0,9,0)).add(tg.multiplyScalar(7))}}
+  return null}
+function camUpdate(dts,o,tp){if(view=='gen')return;const f=focusInfo(o,tp);if(!f)return;const k=Math.min(1,0.08+dts*0.02);
+  const delta=f.c.clone().sub(oc.target).multiplyScalar(k);oc.target.add(delta);cam.position.add(delta);
+  if(camOff){cam.position.lerp(oc.target.clone().add(camOff),0.12);if(cam.position.distanceTo(oc.target.clone().add(camOff))<0.05)camOff=null}}
+$('cams').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;document.querySelectorAll('#cams .b').forEach(x=>x.classList.toggle('on',x===b));
+  const o=segAt(t),tp=toolPose(t);const f=focusInfo(o,tp);
+  if(view=='gen'){oc.target.set(2,1.8,10);cam.position.set(-34,30,62);camOff=null}
+  else if(f){oc.target.copy(f.c);camOff=f.off||V(-14,9,-14);cam.position.copy(f.c.clone().add(camOff))}
+  save()});
+
+/* ---------- UI ---------- */
+const SP=[[1,'×1 real'],[10,'×10'],[60,'×60'],[300,'×300'],[1200,'×1200']];
+$('spd').innerHTML=SP.map(([v,l])=>`<button class="b" data-s="${v}">${l}</button>`).join(' ');
+const spHi=()=>document.querySelectorAll('#spd .b').forEach(b=>b.classList.toggle('on',+b.dataset.s==speed));spHi();
+$('spd').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){speed=+b.dataset.s;spHi();save()}});
+$('play').addEventListener('click',()=>{playing=!playing;if(t>=T)t=0,snap=true;$('play').textContent=playing?'❚❚':'▶';last=performance.now()});
+$('tl').addEventListener('input',e=>{t=e.target.value/1000*T;snap=true});
+let CH=[];
+function chapters(){CH=[['Preparación',S[0]],['Anillo 1,5 m',S.find(x=>x.type=='pick')],['Media placa 1,5 m',S.find(x=>x.p&&x.p.half&&x.p.k==0)],['Anillo 3 m',S.find(x=>x.p&&x.p.k==1)],['Media placa 3 m',S.find(x=>x.p&&x.p.half&&x.p.k==1)],['Final',S.at(-1)]];
+  $('chap').innerHTML=CH.map(([n],i)=>`<button class="b" data-c="${i}">${n}</button>`).join('')}
+$('chap').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){t=CH[+b.dataset.c][1].t0+1;snap=true;save()}});
+let lastCh=-1;function chapHi(o){let c=0;CH.forEach(([,s],i)=>{if(o.t0>=s.t0)c=i});if(c!==lastCh){lastCh=c;document.querySelectorAll('#chap .b').forEach((b,i)=>b.classList.toggle('on',i==c))}}
+$('durs').innerHTML=DUR.map(([k,n])=>`<label for="d_${k}">${n}</label><input id="d_${k}" type="number" min="1" max="600" step="1" value="${D[k]}">`).join('');
+$('durs').addEventListener('change',e=>{const k=e.target.id.slice(2);const v=+e.target.value;if(v>0){const f=t/T;D[k]=v;try{localStorage.setItem('tw32dur',JSON.stringify(D))}catch(_){}build();t=f*T;snap=true;save()}});
+function save(){window.claude?.hot?.snapshot?.(()=>({t,speed,view}))}
+addEventListener('keydown',e=>{if(e.code=='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();$('play').click()}});
+function resize(){const r=cv.parentElement.getBoundingClientRect();rd.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe($('view'));
+function loop(now){const dr=Math.min(0.1,(now-last)/1000);last=now;let dts=0;
+  if(playing){dts=dr*speed;t=Math.min(T,t+dts);if(t>=T){playing=false;$('play').textContent='▶'}}
+  update(Math.max(dts,0.0001));oc.update();rd.render(sc,cam);requestAnimationFrame(loop)}
+const start=(d={})=>{build();if(d.t)t=Math.min(d.t,T);if(d.speed){speed=d.speed;spHi()}resize();$('load').remove();requestAnimationFrame(n=>{last=n;loop(n)})};
+function colCheck(){const out=[];const pts=[];const prev=t;
+  for(let tt=0;tt<T;tt+=3){t=tt;const o=segAt(tt);if(o.type=='pau')continue;const tm=telePose(tt);tele.position.copy(tm.p);tele.rotation.y=tm.th;tele.updateMatrixWorld(true);
+    const ch=[];for(const x of[-1.3,0,1.3])for(const z of[-3,0,3.2])ch.push(V(x,0.5,z).applyMatrix4(tele.matrixWorld));
+    const tp=toolPose(tt);const p=tp.att;let pp=[];
+    if(p&&['rv','rot','tr','pre'].includes(o.type)){const m=tp.M.clone().multiply(toolInPlate(p,pocketX(p)).invert());for(let j=0;j<=8;j++){const ph=-p.w/2+p.w*(0.02+0.96*j/8);for(const y of[0.05,p.h-0.05])pp.push(V(R*Math.sin(ph),y,R*Math.cos(ph)-R).applyMatrix4(m))}}
+    const hit=(q,tag)=>{for(const [gi,g] of TRK.entries()){const l=g.worldToLocal(q.clone());if(Math.abs(l.x)<1.4&&l.z>-7&&l.z<10.6&&q.y<4&&!(tag=='load'&&gi==p.k&&(o.type=='rv'||o.type=='pick')))out.push([Math.round(tt/60),o.type,tag,"truck"+gi,o.p&&o.p.i,Math.atan2(q.z,q.x).toFixed(2),Math.hypot(q.x,q.z).toFixed(1),q.y.toFixed(1),l.x.toFixed(1),l.z.toFixed(1)])}
+      const r=Math.hypot(q.x,q.z);for(const pl of plates){if(pl===p||tt<pl.S.asi.t0)continue;const a=mod(Math.atan2(q.z,q.x)-pl.a0);if(a<pl.w&&Math.abs(r-R)<0.35&&q.y>pl.y0-0.05&&q.y<pl.y0+pl.h)out.push([Math.round(tt/60),o.type,tag,'plate'+pl.k+'-'+pl.i])}};
+    ch.forEach(q=>hit(q,'tele'));pp.forEach(q=>hit(q,'load'))}
+  t=prev;snap=true;const u={};out.forEach(x=>{const k=x.join('|');u[k]=1});return Object.keys(u)}
+function latCheck(){let mx=0,my=0,at=null;for(let tt=0;tt<T;tt+=2){const o=segAt(tt);if(o.type=='pau')continue;const tm=telePose(tt),TM=teleM(tm.p,tm.th),tp=toolPose(tt);const L=TM.clone().invert().multiply(tp.M);const e=L.elements;
+  const lat=Math.abs(e[12]),yaw=Math.abs(e[1])+Math.abs(e[9]); // x lateral y componentes fuera del plano vertical
+  const xx=Math.abs(e[0])>0.5?Math.abs(e[2]):Math.abs(e[0]);if(lat>mx){mx=lat;at=[Math.round(tt/60),o.type]}if(xx>my)my=xx}return{maxLat:mx,at,maxYaw:my}}
+window.__tk={props:()=>props.map(g=>g.visible&&g.userData.base&&[Math.atan2(g.userData.base.z,g.userData.base.x).toFixed(3),(Math.hypot(g.userData.base.x,g.userData.base.z)-R).toFixed(2)]),col:colCheck,lat:latCheck,cam,oc,get t(){return t},set t(v){t=v;snap=true},get T(){return T},S:()=>S,pose:(t)=>telePose(t),objs:()=>({tele,tool,TRK,plates,crew}),setView:v=>{document.querySelector(`#cams [data-v="${v}"]`).click()},play:()=>$('play').click()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
