@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Control de izaje · WTS del Sur</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#013064">
+<link rel="icon" href="/izaje/icon180.png"><link rel="apple-touch-icon" href="/izaje/icon180.png">
+<link rel="manifest" href="/izaje/manifest.json">
+<style>
+@font-face{font-family:Barlow;src:url(/izaje/b400.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url(/izaje/b600.woff2);font-weight:600;font-display:swap}
+@font-face{font-family:BarlowSC;src:url(/izaje/bc700.woff2);font-weight:700;font-display:swap}
+:root{color-scheme:light;--navy:#013064;--azul:#016bb5;--cel:#01a4ca;--fondo:#eef3f7;--tinta:#10233a;--gris:#50637a;--linea:#cbd7e2;
+--ok:#0b6b3a;--okf:#dcf2e4;--av:#7a5200;--avf:#fff0c2;--mal:#a3161c;--malf:#fde1e0;--nar:#8f3d00;--narf:#ffe3cc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 17px/1.4 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cel);outline-offset:2px}
+h1,h2,h3,.num{font-family:BarlowSC,Barlow,sans-serif;font-weight:700;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:28px}h2{font-size:21px}h3{font-size:18px}
+p{margin:0}
+.suave{color:var(--gris);font-size:15px}
+header{background:#fff;border-bottom:4px solid var(--navy);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+.cab{max-width:1080px;margin:auto;display:flex;align-items:center;gap:16px;padding:9px 16px}
+.cab img{height:38px;width:auto;display:block}
+.cab nav{display:flex;gap:4px;margin-left:auto}
+nav button{border:0;background:none;padding:10px 14px;border-radius:8px;font-weight:600;color:var(--gris);min-height:44px}
+nav button[aria-current=page]{background:var(--navy);color:#fff}
+.red{margin-left:auto;font-size:14px;font-weight:600;background:var(--avf);color:var(--av);border:0;border-radius:8px;padding:8px 10px;min-height:40px}
+.cab nav+.red{margin-left:4px}
+main{max-width:1080px;margin:auto;padding:20px 16px 120px}
+footer{max-width:1080px;margin:-90px auto 0;padding:0 16px 110px;font-size:14px;color:var(--gris)}footer a{color:inherit}
+@media(max-width:760px){
+ .cab nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linea);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6;gap:2px}
+ .cab nav button{flex:1;padding:10px 2px;font-size:15px}
+}
+.btn{border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:600;min-height:50px;padding:10px 20px}
+.btn:hover{background:#02447f}.btn:disabled{opacity:.55;cursor:default}
+.btn.sec{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}.btn.sec:hover{background:#e6eff7}
+.btn.txt{background:none;color:var(--azul);padding:10px 4px;text-align:left}
+.ancho{width:100%}
+label{display:block;font-weight:600;font-size:15px}
+input,select,textarea{width:100%;min-height:50px;border:1.5px solid #8b9cae;border-radius:10px;background:#fff;padding:10px 12px;margin-top:5px;font-weight:400;font-size:17px}
+textarea{min-height:76px;resize:vertical}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.campos .t{grid-column:1/-1}
+.unid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:16px}
+.unid button{background:#fff;border:1.5px solid var(--linea);border-radius:10px;padding:12px 6px 9px;text-align:center;min-height:82px}
+.unid button:hover{border-color:var(--azul)}
+.unid .num{font-size:31px;color:var(--navy);display:block}
+.unid small{font-size:14px;color:var(--gris);display:block;margin-top:3px}
+.unid .mal{border-color:var(--mal)}.unid .mal small{color:var(--mal);font-weight:600}
+.unid .av small{color:var(--av);font-weight:600}
+.lista{background:#fff;border:1px solid var(--linea);border-radius:12px;margin-top:14px;overflow:hidden}
+.fila{padding:13px 14px;border-top:1px solid var(--linea)}.fila:first-child{border-top:0}
+button.fila{display:block;width:100%;border-width:1px 0 0;background:none;text-align:left}button.fila:hover{background:#f5f9fc}
+.li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.li>div:first-child{min-width:0;overflow-wrap:anywhere}
+.li .num{font-size:20px;color:var(--navy)}
+.est{font-size:14px;font-weight:600;border-radius:6px;padding:3px 8px;white-space:nowrap;background:#e4e9ee;color:#3c4b5c}
+.est.ok{background:var(--okf);color:var(--ok)}.est.av{background:var(--avf);color:var(--av)}.est.mal{background:var(--malf);color:var(--mal)}.est.nar{background:var(--narf);color:var(--nar)}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+.res button{min-height:46px;border-radius:9px;border:1.5px solid #8b9cae;background:#fff;font-weight:600;padding:4px}
+.res button[aria-pressed=true]{color:#fff;border-color:transparent}
+.res .a[aria-pressed=true]{background:var(--ok)}.res .n[aria-pressed=true]{background:var(--mal)}.res .f[aria-pressed=true]{background:#b34e00}
+.aviso{border-radius:12px;padding:15px;margin-top:14px;background:var(--avf);color:#533800}.aviso.nar{background:var(--narf);color:#612900}.aviso.mal{background:var(--malf);color:#7a0f14}
+.aviso .btn{margin-top:12px}
+.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linea);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:7}
+.barra>div{max-width:1048px;margin:auto}
+.volver{border:0;background:none;color:var(--azul);font-weight:600;padding:8px 0;min-height:44px}
+.dos{display:flex;gap:10px;flex-wrap:wrap}.dos>*{flex:1 1 150px}
+.sum{display:grid;grid-template-columns:repeat(2,1fr);background:#fff;border:1px solid var(--linea);border-radius:12px;margin-top:14px;overflow:hidden}
+.sum button{border:0;background:none;text-align:left;padding:12px 14px;box-shadow:1px 1px 0 var(--linea);min-height:78px}
+.sum button:hover{background:#f5f9fc}
+.sum .num{font-size:30px;display:block}
+.tabla{overflow-x:auto;background:#fff;border:1px solid var(--linea);border-radius:12px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 12px;text-align:center;border-top:1px solid var(--linea);font-variant-numeric:tabular-nums}
+th{font-weight:600;font-size:14px;color:var(--gris);border-top:0;vertical-align:bottom}td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#fff;font-weight:600}
+dialog{border:0;border-radius:16px;padding:0;width:min(600px,calc(100vw - 20px));max-height:92dvh;color:inherit;background:#fff}
+dialog::backdrop{background:#0a1c33a6}
+.dlg{padding:20px 18px 22px}
+.cambio{display:flex;align-items:center;justify-content:center;gap:16px;margin:18px 0;color:var(--navy)}.cambio .num{font-size:46px}.cambio small{display:block;font-size:14px;color:var(--gris);text-align:center}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:16px 0}dt{color:var(--gris)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.entrar{max-width:400px;margin:7vh auto 0;display:grid;gap:16px}.entrar img{width:230px;margin-bottom:6px}
+.err{color:var(--mal);font-weight:600}.err:empty{display:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--tinta);color:#fff;border-radius:10px;padding:12px 18px;z-index:20;width:max-content;max-width:calc(100vw - 32px)}
+#toast:empty{display:none}
+.sec1{margin-top:30px}
+.editor{display:grid;gap:14px;margin-top:14px}
+.editor fieldset{border:1px solid var(--linea);background:#fff;border-radius:12px;padding:12px 14px;margin:0}legend{font-weight:600;padding:0 6px}
+@media(min-width:761px){.sum{grid-template-columns:repeat(4,1fr)}}
+@media print{header nav,.red,.barra,.volver,.noimp,footer{display:none!important}body{background:#fff}main{padding:0}.res button{min-height:26px}header{position:static}}
+</style>
+</head>
+<body>
+<header id="cab" hidden><div class="cab"><img src="/izaje/logo.png" alt="WTS del Sur"><nav aria-label="Secciones"></nav><button class="red" id="red" hidden></button></div></header>
+<main id="m"></main>
+<footer id="pie">Realizado por Lic. Paredes Víctor · <a href="https://victorparedes.ar">victorparedes.ar</a></footer>
+<dialog id="d"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+if(location.pathname==='/izaje')history.replaceState(null,'','/izaje/'+location.search);
+const LOCAL=location.hostname==='localhost';
+const URLB=LOCAL?'/rpc':'https://azccpjhcafurltdndkam.supabase.co/rest/v1/rpc/izaje',KEY='sb_publishable_UFzi-mP-yeIThOiavE0n8Q_TEk0pRF9';
+const $=s=>document.querySelector(s),m=$('#m'),d=$('#d');
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L={get(k,f){try{return JSON.parse(localStorage.getItem('izaje.'+k))??f}catch{return f}},set(k,v){try{localStorage.setItem('izaje.'+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem('izaje.'+k)}catch{}}};
+let tok=L.get('tok',null),S=L.get('datos',null),cola=L.get('cola',[]),bor=L.get('borrador',{}),vista='controlar',unidad=null,filtro={q:'',est:'',un:''},sinRed=false,enviando=false;
+async function api(accion,datos={}){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);let r;
+  try{r=await fetch(URLB,{method:'POST',signal:c.signal,headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({accion,token:tok,datos})});if(!r.ok)throw 0;r=await r.json()}
+  catch{const e=new Error('No hay conexión. Probá de nuevo cuando tengas señal.');e.red=true;throw e}
+  finally{clearTimeout(t)}
+  if(r.error){const e=new Error(r.error);if(r.sesion===false){tok=null;L.del('tok');e.ses=true}throw e}
+  return r}
+let tt;function toast(x){$('#toast').textContent=x;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',4500)}
+// ---------- fechas y estado
+const hoy=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const F=s=>{if(!s)return null;const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const dmy=x=>{if(!x)return'—';if(typeof x==='string')x=F(x);return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')+'/'+x.getFullYear()};
+const sumar=(x,n)=>{const r=new Date(x.getFullYear(),x.getMonth()+n,1);r.setDate(Math.min(x.getDate(),new Date(r.getFullYear(),r.getMonth()+1,0).getDate()));return r};
+const max=(...a)=>a.filter(Boolean).sort((x,y)=>y-x)[0]||null;
+const min=(...a)=>a.filter(Boolean).sort((x,y)=>x-y)[0]||null;
+function calc(e){
+  const t=S.config.tipos.find(x=>x.nombre===e.elemento),cert=max(F(e.fecha_cert),F(e.fecha_recert));
+  const vence=cert&&sumar(cert,t?+t.meses:12),base=max(cert,F(e.ult_fecha)),insp=base&&sumar(base,S.config.meses_inspeccion);
+  let est,cl;const lim=min(vence,insp),av=hoy();av.setDate(av.getDate()+S.config.dias_aviso);
+  if(e.ult_resultado==='Baja')[est,cl]=['De baja',''];
+  else if(e.ult_resultado==='No apto')[est,cl]=['Fuera de servicio','mal'];
+  else if(e.ult_resultado==='Faltante')[est,cl]=['Faltante','nar'];
+  else if(!vence)[est,cl]=['Sin certificación','nar'];
+  else if(lim<hoy())[est,cl]=[vence<hoy()?'Certificado vencido':'Inspección vencida','mal'];
+  else if(lim<=av)[est,cl]=['Próximo a vencer','av'];
+  else [est,cl]=['Vigente','ok'];
+  const fuera=e.unidad_actual&&e.ult_unidad&&e.ult_unidad!==e.unidad_actual&&!['Faltante','Baja'].includes(e.ult_resultado);
+  return{...e,vence,insp,est,cl,fuera}}
+const PR={'Fuera de servicio':0,'Certificado vencido':1,'Inspección vencida':2,'Faltante':3,'Sin certificación':4,'Próximo a vencer':5,'Vigente':6,'De baja':7};
+function elems(){ // datos del servidor + controles que todavía no se enviaron
+  const x=S.elementos.map(e=>({...e}));
+  for(const c of cola){const e=x.find(y=>y.id===c.elemento_id);if(!e)continue;if(c.reasignar&&c.resultado!=='Faltante')e.unidad_actual=c.unidad;e.ult_fecha=iso(new Date(c.momento));e.ult_resultado=c.resultado;e.ult_unidad=c.unidad;e.ult_inspector=S.nombre}
+  return x.map(calc)}
+const desc=e=>[e.tipo,e.medida,e.largo&&num(e.largo)+' m',e.capacidad&&num(e.capacidad)+' t'].filter(Boolean).join(' · ');
+const num=x=>Number(x).toLocaleString('es-AR');
+const chip=e=>`<span class="est ${e.cl}">${e.est}</span>`;
+const norm=s=>s.trim().toUpperCase();
+// ---------- sincronización
+async function traer(){try{S=await api('datos');sinRed=false;L.set('datos',S)}catch(e){if(e.ses)return entrar();if(!e.red)throw e;sinRed=true}pintarRed()}
+async function enviar(){
+  if(enviando||!cola.length||!tok)return;enviando=true;
+  try{const lote=cola.slice(0,200),r=await api('controlar',{controles:lote});const ids=new Set(lote.map(c=>c.id));cola=cola.filter(c=>!ids.has(c.id));L.set('cola',cola);sinRed=false;
+    if(r.rechazados.length)toast(r.rechazados.length+' control(es) no se pudieron guardar. Revisá la unidad y volvé a cargarlos.');
+    await traer()}
+  catch(e){if(e.ses)entrar(e.message);else if(e.red)sinRed=true;else toast(e.message)}
+  finally{enviando=false;pintarRed()}
+  if(cola.length&&!sinRed&&tok)return enviar()}
+function pintarRed(){const r=$('#red');r.hidden=!(cola.length||sinRed);r.textContent=cola.length?`${cola.length} sin enviar`:'Sin conexión'}
+$('#red').onclick=async()=>{toast('Intentando conectar…');await enviar();if(!cola.length)await traer();toast(sinRed?'Sigue sin conexión. Los controles quedan guardados en este teléfono.':'Datos al día.');if(tok&&!unidad)pintar()};
+addEventListener('online',()=>enviar().then(()=>{if(tok&&!unidad&&!d.open)pintar()}));
+// ---------- ingreso
+async function entrar(msj=''){
+  $('#cab').hidden=true;if(d.open)d.close();m.innerHTML='<p class="suave">Conectando…</p>';let conf=true;
+  try{conf=(await api('estado')).configurada}catch(e){msj=msj||e.message}
+  m.innerHTML=`<form class="entrar"><img src="/izaje/logo.png" alt="WTS del Sur"><div><h1>Control de elementos de izaje</h1><p class="suave" style="margin-top:6px">${conf?'Ingresá con la clave del equipo.':'Primer ingreso: definí la clave que va a usar todo el equipo.'}</p></div>
+  <label>Nombre y apellido<input name="nombre" autocomplete="name" required minlength="2" maxlength="60" value="${h(L.get('nombre',''))}"></label>
+  <label>${conf?'Clave del equipo':'Clave nueva (8 caracteres o más)'}<input name="clave" type="password" required ${conf?'autocomplete="current-password"':'minlength="8" autocomplete="new-password"'}></label>
+  ${conf?'':'<label>Repetir la clave<input name="c2" type="password" required autocomplete="new-password"></label>'}
+  <p class="err" role="alert">${h(msj)}</p><button class="btn">${conf?'Ingresar':'Definir clave e ingresar'}</button></form>`;
+  const f=m.firstChild;f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('button'),er=f.querySelector('.err');er.textContent='';
+    if(f.c2&&f.c2.value!==f.clave.value)return er.textContent='Las claves no coinciden.';b.disabled=true;
+    try{tok=(await api(conf?'ingresar':'configurar',{nombre:f.nombre.value,clave:f.clave.value})).token;L.set('tok',tok);L.set('nombre',f.nombre.value.trim());await traer();if(!S)throw new Error('No se pudieron traer los datos. Probá de nuevo.');await enviar();vista='controlar';unidad=null;pintar()}
+    catch(e){er.textContent=e.message;b.disabled=false}}}
+// ---------- vistas
+const NAV={controlar:'Controlar',elementos:'Elementos',resumen:'Resumen',ajustes:'Ajustes'};
+function pintar(){
+  $('#cab').hidden=false;const n=$('.cab nav');n.innerHTML=Object.entries(NAV).map(([k,v])=>`<button data-v="${k}" ${k===vista?'aria-current="page"':''}>${v}</button>`).join('');
+  n.hidden=!!unidad;n.style.display=unidad?'none':'';
+  n.querySelectorAll('button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;unidad=null;pintar();scrollTo(0,0)});
+  pintarRed();({controlar:unidad?vUnidad:vUnidades,elementos:vElementos,resumen:vResumen,ajustes:vAjustes})[vista]()}
+function vUnidades(){
+  const E=elems().filter(e=>e.est!=='De baja');
+  m.innerHTML=`<h1>¿Qué unidad vas a controlar?</h1><div class="unid">${S.config.unidades.map(u=>{const x=E.filter(e=>e.unidad_actual===u),p=x.filter(e=>e.cl==='mal'||e.cl==='nar').length,a=x.filter(e=>e.cl==='av').length;
+    return`<button data-u="${h(u)}" class="${p?'mal':a?'av':''}"><span class="num">${h(u)}</span><small>${bor[u]&&Object.keys(bor[u]).length?'Control sin terminar':p?p+' con problema':a?a+' por vencer':x.length?x.length+(x.length===1?' elemento':' elementos'):'Sin carga'}</small></button>`}).join('')}</div>
+    ${S.elementos.length?'':`<div class="aviso"><h3>Todavía no hay elementos cargados</h3><p style="margin-top:4px">Entrá a una unidad y cargá los precintos que tiene. Los que no existan se dan de alta en el momento.</p></div>`}`;
+  m.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{unidad=b.dataset.u;pintar();scrollTo(0,0)})}
+const B=()=>bor[unidad]??={};const gB=()=>{if(!Object.keys(B()).length)delete bor[unidad];L.set('borrador',bor)};
+function vUnidad(){
+  const E=elems(),b=B(),mios=E.filter(e=>e.unidad_actual===unidad&&e.est!=='De baja'),otros=E.filter(e=>e.unidad_actual!==unidad&&b[e.id]),n=Object.values(b).filter(x=>x.r).length;
+  const fila=e=>{const x=b[e.id]||{},o=e.unidad_actual!==unidad;return`<div class="fila" data-id="${e.id}"><div class="li"><div><span class="num">${h(e.precinto)}</span> <b>${h(e.elemento)}</b><p class="suave">${h(desc(e))}${desc(e)?'<br>':''}Certificado: ${e.vence?'vence '+dmy(e.vence):'sin fecha'}</p></div>${chip(e)}</div>
+    ${o?`<p style="margin-top:8px;color:var(--nar);font-weight:600">${x.reasignar?`Pasa ${e.unidad_actual?'de la '+h(e.unidad_actual):''} a la ${h(unidad)}`:`Se devuelve a la ${h(e.unidad_actual)}`}</p>`:''}
+    <div class="res"><button class="a" aria-pressed="${x.r==='Apto'}" data-r="Apto">Apto</button><button class="n" aria-pressed="${x.r==='No apto'}" data-r="No apto">No apto</button>${o?`<button data-r="quitar">Quitar</button>`:`<button class="f" aria-pressed="${x.r==='Faltante'}" data-r="Faltante">Falta</button>`}</div>
+    ${x.r&&x.r!=='Apto'?`<label style="margin-top:10px">Observación<input data-o maxlength="500" value="${h(x.obs||'')}" placeholder="${x.r==='No apto'?'Ej.: corte en el borde, etiqueta ilegible':'Ej.: quedó en la base'}"></label>`:''}</div>`};
+  m.innerHTML=`<button class="volver">← Unidades</button><h1>Unidad ${h(unidad)}</h1><p class="suave noimp" style="margin-top:4px">Marcá cada elemento y sumá por precinto los que estén en el camión y no figuren.</p>
+   <form id="bp" class="noimp" style="display:flex;gap:10px;align-items:flex-end;margin-top:16px"><label style="flex:1">N.º de precinto<input name="p" autocomplete="off" autocapitalize="characters" enterkeyhint="search" maxlength="40"></label><button class="btn">Buscar</button></form>
+   ${otros.length?`<h2 class="sec1">Encontrados de otra unidad</h2><div class="lista">${otros.map(fila).join('')}</div>`:''}
+   <h2 class="sec1">Asignados a la ${h(unidad)}</h2>${mios.length?`<div class="lista">${mios.map(fila).join('')}</div>`:'<p class="suave" style="margin-top:8px">No tiene elementos asignados.</p>'}
+   <div class="barra"><div><button class="btn ancho" id="gu" ${n?'':'disabled'}>${n?`Guardar control (${n}${mios.length?' de '+(mios.length+otros.length):''})`:'Guardar control'}</button></div></div>`;
+  m.querySelector('.volver').onclick=()=>{gB();unidad=null;pintar()};
+  m.querySelectorAll('.fila').forEach(f=>{const id=f.dataset.id;
+    f.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const v=x.dataset.r,k=B();if(v==='quitar'||(k[id]?.r===v&&!k[id].otro))delete k[id];else k[id]={...k[id],r:v};gB();const y=scrollY;vUnidad();scrollTo(0,y);document.querySelector(`[data-id="${id}"] [data-r="${v}"]`)?.focus({preventScroll:true})});
+    const o=f.querySelector('[data-o]');if(o)o.oninput=()=>{B()[id].obs=o.value;gB()}});
+  $('#bp').onsubmit=ev=>{ev.preventDefault();const p=norm(ev.target.p.value);if(p)buscar(p)};
+  $('#gu').onclick=()=>{const t=new Date().toISOString(),u=unidad,k=B(),fa=Object.keys(k).find(i=>!k[i].r);if(fa){document.querySelector(`[data-id="${fa}"]`)?.scrollIntoView({block:'center'});return toast('Falta marcar si está Apto o No apto.')}
+    const nv=Object.entries(k).map(([id,x])=>({id:crypto.randomUUID(),elemento_id:id,unidad:u,resultado:x.r,reasignar:!!x.reasignar,obs:x.obs||'',momento:t}));
+    cola.push(...nv);if(!L.set('cola',cola))toast('Este navegador no permite guardar sin conexión. No cierres la página hasta que se envíe.');
+    delete bor[u];L.set('borrador',bor);unidad=null;pintar();scrollTo(0,0);
+    enviar().then(()=>{if(!tok)return;toast(cola.length?`Control de la ${u} guardado en este teléfono. Se envía cuando haya señal.`:`Control de la ${u} guardado.`);if(!unidad&&!d.open)pintar()})}}
+function buscar(p){
+  const e=elems().find(x=>x.precinto===p);
+  if(!e)return dlg(`<h2>El precinto ${h(p)} no está registrado</h2><p style="margin-top:8px">Revisá que esté bien escrito. Si es correcto, dalo de alta en la unidad ${h(unidad)}.</p><div class="dos" style="margin-top:18px"><button class="btn" data-a>Dar de alta</button><button class="btn sec" data-c>Corregir</button></div>`,()=>{d.querySelector('[data-a]').onclick=()=>ficha(null,{precinto:p,unidad_actual:unidad})});
+  if(e.est==='De baja')return dlg(`<h2>El precinto ${h(p)} está dado de baja</h2><p style="margin-top:8px">${h(e.elemento)} ${h(desc(e))}. No se puede usar: retiralo del camión.</p><button class="btn ancho" data-c style="margin-top:18px">Entendido</button>`);
+  if(e.unidad_actual===unidad){const f=document.querySelector(`[data-id="${e.id}"]`);f.scrollIntoView({block:'center'});f.querySelector('button').focus({preventScroll:true});return toast('Corresponde a esta unidad. Marcá el resultado.')}
+  const de=e.unidad_actual;
+  dlg(`<h2>${de?`Este elemento está asignado a la unidad ${h(de)}`:'Este elemento no tiene unidad asignada'}</h2><p style="margin-top:8px"><b>${h(p)}</b> · ${h(e.elemento)} ${h(desc(e))}</p>
+   ${de?`<div class="cambio"><div><small>Asignado a</small><span class="num">${h(de)}</span></div><svg width="44" height="24" viewBox="0 0 44 24" fill="none" stroke="#01a4ca" stroke-width="4" aria-hidden="true"><path d="M0 12h38M29 3l10 9-10 9"/></svg><div><small>Encontrado en</small><span class="num">${h(unidad)}</span></div></div>`:'<br>'}
+   <div style="display:grid;gap:10px"><button class="btn" data-si>Pasarlo a la ${h(unidad)}</button>${de?`<button class="btn sec" data-no>Devolverlo a la ${h(de)}</button>`:''}<button class="btn txt" data-c style="text-align:center">Cancelar</button></div>`,()=>{
+    const p2=r=>{B()[e.id]={reasignar:r,otro:true};gB();d.close();vUnidad();document.querySelector(`[data-id="${e.id}"]`)?.scrollIntoView({block:'center'});toast('Ahora marcá si está Apto o No apto.')};
+    d.querySelector('[data-si]').onclick=()=>p2(true);const no=d.querySelector('[data-no]');if(no)no.onclick=()=>p2(false)})}
+function dlg(x,fn){d.innerHTML=`<div class="dlg">${x}</div>`;if(!d.open)d.showModal();d.scrollTop=0;d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>d.close());fn&&fn()}
+const op=(a,v,vac)=>(vac!=null?`<option value="">${vac}</option>`:'')+a.map(x=>`<option ${x===v?'selected':''}>${h(x)}</option>`).join('');
+function ficha(e,ini={}){
+  const x=e||ini,T=S.config.tipos;
+  dlg(`<form><h2>${e?'Editar '+h(e.precinto):'Alta de elemento'}</h2><div class="campos" style="margin-top:16px">
+  <label>N.º de precinto<input name="precinto" required maxlength="40" autocapitalize="characters" autocomplete="off" value="${h(x.precinto)}"></label>
+  <label>Unidad${e&&e.unidad_actual?`<input value="${h(e.unidad_actual)}" disabled>`:`<select name="unidad">${op(S.config.unidades,x.unidad_actual,'Sin asignar')}</select>`}</label>
+  <label class="t">Elemento<select name="elemento" required>${op(T.map(t=>t.nombre),x.elemento,'Elegir')}</select></label>
+  <label class="t">Tipo<input name="tipo" list="lt" maxlength="60" value="${h(x.tipo)}"><datalist id="lt"></datalist></label>
+  <label class="t">Medida<input name="medida" maxlength="40" placeholder="Ej.: 3&quot; o 5/8&quot;" value="${h(x.medida)}"></label>
+  <label>Largo (m)<input name="largo" inputmode="decimal" value="${x.largo!=null?num(x.largo):''}"></label><label>Capacidad WLL (t)<input name="capacidad" inputmode="decimal" value="${x.capacidad!=null?num(x.capacidad):''}"></label>
+  <label>Certificación inicial<input name="fecha_cert" type="date" max="${iso(new Date())}" value="${h(x.fecha_cert)}"></label><label>Última recertificación<input name="fecha_recert" type="date" max="${iso(new Date())}" value="${h(x.fecha_recert)}"></label>
+  <p class="t" id="vc" style="font-weight:600"></p>
+  <label class="t">N.º de certificado<input name="certificado" maxlength="60" value="${h(x.certificado)}"></label><label class="t">Observaciones<textarea name="obs" maxlength="500">${h(x.obs)}</textarea></label></div>
+  ${e&&e.unidad_actual?'<p class="suave" style="margin-top:12px">La unidad se cambia desde Controlar, para que quede el historial.</p>':''}
+  <p class="err" role="alert" style="margin-top:12px"></p><div class="dos" style="margin-top:16px"><button class="btn">Guardar</button><button type="button" class="btn sec" data-c>Cancelar</button></div></form>`,()=>{
+   const f=d.querySelector('form'),v=()=>{const t=T.find(t=>t.nombre===f.elemento.value);$('#lt').innerHTML=(t?.tipos||[]).map(y=>`<option value="${h(y)}">`).join('');const c=max(F(f.fecha_cert.value),F(f.fecha_recert.value)),z=c&&sumar(c,t?+t.meses:12);$('#vc').textContent=z?`Vence el ${dmy(z)} · Año de validez ${z.getFullYear()}`:'Sin fecha de certificación'};
+   f.oninput=v;v();
+   f.onsubmit=async ev=>{ev.preventDefault();const o=Object.fromEntries(new FormData(f)),er=f.querySelector('.err'),b=f.querySelector('.btn');er.textContent='';
+    for(const k of['largo','capacidad']){if(!o[k])continue;const s=o[k].trim().replace(/\s/g,''),z=s.includes(',')?s.replace(/\./g,'').replace(',','.'):s;if(!(+z>0))return er.textContent=(k==='largo'?'El largo':'La capacidad')+' va solo con el número.';o[k]=z}
+    o.id=e?.id||'';o.precinto=norm(o.precinto);b.disabled=true;
+    try{const r=await api('elemento',o);await traer();d.close();pintar();toast(e?'Cambios guardados.':unidad?'Elemento dado de alta. Marcá el resultado del control.':'Elemento dado de alta.')}
+    catch(q){if(q.ses)return entrar(q.message);er.textContent=q.red?'No hay conexión. Para dar de alta un elemento hace falta señal.':q.message;b.disabled=false}}})}
+function detalle(id){
+  const e=elems().find(x=>x.id===id),H=[...cola.filter(c=>c.elemento_id===id).map(c=>({...c,inspector:S.nombre+' (sin enviar)'})).reverse(),...S.controles.filter(c=>c.elemento_id===id)];
+  dlg(`<div class="li"><div><h2>${h(e.precinto)}</h2><p>${h(e.elemento)}</p></div>${chip(e)}</div>
+  ${e.fuera?`<div class="aviso nar"><b>Visto en la unidad ${h(e.ult_unidad)} el ${dmy(e.ult_fecha)}.</b> Falta devolverlo a la ${h(e.unidad_actual)}.</div>`:''}
+  <dl><dt>Unidad actual</dt><dd>${h(e.unidad_actual||'Sin asignar')}</dd>${e.unidad_inicial&&e.unidad_inicial!==e.unidad_actual?`<dt>Unidad inicial</dt><dd>${h(e.unidad_inicial)}</dd>`:''}<dt>Tipo y medida</dt><dd>${h(desc(e)||'—')}</dd><dt>Certificación inicial</dt><dd>${dmy(e.fecha_cert)}</dd>${e.fecha_recert?`<dt>Recertificación</dt><dd>${dmy(e.fecha_recert)}</dd>`:''}<dt>Vence</dt><dd>${dmy(e.vence)}</dd><dt>Año de validez</dt><dd>${e.vence?e.vence.getFullYear():'—'}</dd><dt>Próxima inspección</dt><dd>${dmy(e.insp)}</dd><dt>Certificado</dt><dd>${h(e.certificado||'—')}</dd>${e.obs?`<dt>Observaciones</dt><dd>${h(e.obs)}</dd>`:''}</dl>
+  <h3>Historial</h3>${H.length?`<div class="lista">${H.map(c=>`<div class="fila"><b>${dmy(new Date(c.momento))} · Unidad ${h(c.unidad)} · ${h(c.resultado)}</b><p class="suave">${c.reasignar&&c.unidad_previa!==c.unidad?`Cambió de unidad${c.unidad_previa?': '+h(c.unidad_previa)+' → '+h(c.unidad):''}. `:c.unidad_previa&&c.unidad_previa!==c.unidad?`Estaba asignado a la ${h(c.unidad_previa)}. `:''}${h(c.inspector)}${c.obs?'. '+h(c.obs):''}</p></div>`).join('')}</div>`:'<p class="suave" style="margin-top:6px">Sin controles.</p>'}
+  <div class="dos" style="margin-top:18px"><button class="btn" data-e>Editar</button><button class="btn sec" data-c>Cerrar</button></div>${e.est!=='De baja'&&e.unidad_actual?'<button class="btn txt" data-b style="color:var(--mal);margin-top:8px">Dar de baja</button>':''}`,()=>{
+   d.querySelector('[data-e]').onclick=()=>ficha(S.elementos.find(x=>x.id===id));
+   const b=d.querySelector('[data-b]');if(b)b.onclick=()=>dlg(`<form><h2>¿Dar de baja el precinto ${h(e.precinto)}?</h2><p style="margin-top:8px">Deja de figurar en la unidad ${h(e.unidad_actual)}. El historial se conserva y el precinto no se puede volver a usar.</p><label style="margin-top:14px">Motivo<input name="o" required maxlength="500"></label><div class="dos" style="margin-top:18px"><button class="btn" style="background:var(--mal)">Dar de baja</button><button type="button" class="btn sec" data-c>Cancelar</button></div></form>`,()=>{d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();cola.push({id:crypto.randomUUID(),elemento_id:id,unidad:e.unidad_actual,resultado:'Baja',reasignar:false,obs:ev.target.o.value,momento:new Date().toISOString()});L.set('cola',cola);d.close();await enviar();if(tok){pintar();toast('Elemento dado de baja.')}}})})}
+function vElementos(){
+  m.innerHTML=`<div class="li" style="align-items:center"><h1>Elementos</h1><button class="btn" id="al">Agregar</button></div>
+  <div class="campos" style="margin-top:14px"><label class="t">Buscar<input id="q" type="search" placeholder="Precinto, elemento o medida" value="${h(filtro.q)}"></label><label>Unidad<select id="fu">${op(S.config.unidades,filtro.un,'Todas')}</select></label><label>Estado<select id="fe">${op([...Object.keys(PR),'En otra unidad'],filtro.est,'Todos')}</select></label></div><div id="li"></div>`;
+  const pl=()=>{filtro={q:$('#q').value,un:$('#fu').value,est:$('#fe').value};const q=norm(filtro.q);
+   const E=elems().filter(e=>(!q||norm([e.precinto,e.elemento,e.tipo,e.medida,e.certificado].join(' ')).includes(q))&&(!filtro.un||e.unidad_actual===filtro.un)&&(filtro.est?filtro.est==='En otra unidad'?e.fuera:e.est===filtro.est:e.est!=='De baja'||q)).sort((a,b)=>PR[a.est]-PR[b.est]||a.precinto.localeCompare(b.precinto,'es',{numeric:true}));
+   $('#li').innerHTML=E.length?`<p class="suave" style="margin-top:14px">${E.length} ${E.length===1?'elemento':'elementos'}</p><div class="lista">${E.map(e=>`<button class="fila" data-id="${e.id}"><div class="li"><div><span class="num">${h(e.precinto)}</span> <b>${h(e.elemento)}</b><p class="suave">${e.unidad_actual?'Unidad '+h(e.unidad_actual):'Sin unidad'}${desc(e)?' · '+h(desc(e)):''}<br>Vence ${dmy(e.vence)}</p>${e.fuera?`<p style="color:var(--nar);font-weight:600">Visto en la ${h(e.ult_unidad)}</p>`:''}</div>${chip(e)}</div></button>`).join('')}</div>`:`<p style="margin-top:20px">${S.elementos.length?'No hay elementos con ese filtro.':'Todavía no hay elementos cargados. Tocá Agregar para cargar el primero.'}</p>`;
+   $('#li').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>detalle(b.dataset.id))};
+  $('#q').oninput=$('#fu').onchange=$('#fe').onchange=pl;$('#al').onclick=()=>ficha(null,{unidad_actual:filtro.un});pl()}
+function vResumen(){
+  const E=elems(),V=E.filter(e=>e.est!=='De baja'),fu=V.filter(e=>e.fuera),T=S.config.tipos.map(t=>t.nombre),cam=S.controles.filter(c=>c.reasignar&&c.unidad_previa&&c.unidad_previa!==c.unidad).slice(0,10),pre=id=>E.find(e=>e.id===id)?.precinto||'';
+  const C=Object.keys(PR).map(k=>[k,E.filter(e=>e.est===k)]);
+  m.innerHTML=`<div class="li" style="align-items:center"><h1>Resumen</h1><button class="btn sec noimp" id="ex">Bajar Excel</button></div>
+  ${fu.length?`<div class="aviso nar"><h2>${fu.length} ${fu.length===1?'elemento está':'elementos están'} en otra unidad</h2>${fu.map(e=>`<p style="margin-top:6px"><b>${h(e.precinto)}</b> ${h(e.elemento)}: visto en la ${h(e.ult_unidad)}, corresponde a la ${h(e.unidad_actual)}</p>`).join('')}</div>`:''}
+  <div class="sum">${C.map(([k,x])=>`<button data-k="${k}"><span class="num" style="color:${x.length?({mal:'var(--mal)',nar:'var(--nar)',av:'var(--av)',ok:'var(--ok)'}[x[0].cl]||'var(--gris)'):'#8b9cae'}">${x.length}</span>${k}</button>`).join('')}</div>
+  <h2 class="sec1">Elementos por unidad</h2><div class="tabla"><table><thead><tr><th>Unidad</th>${T.map(t=>`<th>${h(t)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${S.config.unidades.map(u=>{const x=V.filter(e=>e.unidad_actual===u);return`<tr><td>${h(u)}</td>${T.map(t=>`<td>${x.filter(e=>e.elemento===t).length||'–'}</td>`).join('')}<td><b>${x.length||'–'}</b></td></tr>`}).join('')}</tbody></table></div>
+  <h2 class="sec1">Últimos cambios de unidad</h2>${cam.length?`<div class="lista">${cam.map(c=>`<div class="fila"><b>${h(pre(c.elemento_id))}: ${h(c.unidad_previa)} → ${h(c.unidad)}</b><p class="suave">${dmy(new Date(c.momento))} · ${h(c.inspector)}</p></div>`).join('')}</div>`:'<p class="suave" style="margin-top:8px">Ningún elemento cambió de unidad.</p>'}`;
+  m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{filtro={q:'',un:'',est:b.dataset.k};vista='elementos';pintar();scrollTo(0,0)});
+  $('#ex').onclick=async ev=>{const b=ev.target;b.disabled=true;try{await excel()}catch(e){toast(e.message||'No se pudo armar el Excel.')}b.disabled=false}}
+async function excel(){
+  let K=S.controles;try{K=(await api('datos',{todo:'si'})).controles}catch(e){if(e.ses)return entrar(e.message);if(K.length>=1000)toast('Sin conexión: el Excel lleva solo los últimos 1.000 controles.')}
+  if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/izaje/xlsx.mini.min.js';s.onload=ok;s.onerror=()=>no(new Error('No se pudo armar el Excel sin conexión.'));document.head.append(s)});
+  const E=elems(),z=x=>x?new Date(Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())):null,ser=x=>x?{t:'n',v:Math.round(z(x)/864e5)+25569,z:'dd/mm/yyyy'}:null,P=Object.fromEntries(E.map(e=>[e.id,e]));
+  const hoja=(c,r,w)=>{const s=XLSX.utils.aoa_to_sheet([c,...r]);s['!cols']=w.map(x=>({wch:x}));s['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(r.length,1),c:c.length-1}})};return s};
+  const w=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(w,hoja(['N.º de precinto','Elemento','Tipo','Medida','Largo (m)','Capacidad WLL (t)','Unidad inicial','Unidad actual','Certificación inicial','Última recertificación','N.º de certificado','Vence','Año de validez','Último control','Próxima inspección','Estado','Aviso','Observaciones'],
+   E.map(e=>[e.precinto,e.elemento,e.tipo,e.medida,e.largo,e.capacidad,e.unidad_inicial,e.unidad_actual,ser(F(e.fecha_cert)),ser(F(e.fecha_recert)),e.certificado,ser(e.vence),e.vence?.getFullYear(),ser(F(e.ult_fecha)),ser(e.insp),e.est,e.fuera?`Visto en la unidad ${e.ult_unidad}`:'',e.obs]),[16,20,22,12,10,16,13,13,18,20,18,12,14,14,18,20,26,30]),'Elementos');
+  XLSX.utils.book_append_sheet(w,hoja(['Fecha','Unidad controlada','N.º de precinto','Elemento','Unidad asignada antes','Resultado','Reasignado','Responsable','Observaciones'],
+   K.map(c=>[ser(F(c.fecha)),c.unidad,P[c.elemento_id]?.precinto,P[c.elemento_id]?.elemento,c.unidad_previa,c.resultado,c.unidad_previa===c.unidad?'':c.reasignar?'SI':'NO',c.inspector,c.obs]),[12,17,16,20,21,12,12,24,34]),'Controles');
+  XLSX.writeFile(w,'Control_de_izaje_WTS.xlsx')}
+function vAjustes(){
+  const c=S.config;
+  m.innerHTML=`<h1>Ajustes</h1><p class="suave" style="margin-top:4px">Ingresaste como ${h(S.nombre)}. Los cambios valen para todo el equipo.</p>
+  <form id="fc" class="editor"><label>Unidades, separadas por coma<textarea name="un" required>${h(c.unidades.join(', '))}</textarea></label>
+  <div class="campos"><label>Meses entre inspecciones<input name="mi" type="number" min="1" max="60" required value="${c.meses_inspeccion}"></label><label>Días de aviso previo<input name="da" type="number" min="1" max="180" required value="${c.dias_aviso}"></label></div>
+  <div><h2>Elementos</h2><p class="suave">La validez es la duración del certificado. Confirmala con el certificado de cada elemento.</p></div><div id="ts" class="editor" style="margin:0"></div><button type="button" class="btn sec" id="mt">Agregar elemento a la lista</button><p class="err" role="alert"></p><button class="btn">Guardar ajustes</button></form>
+  <h2 class="sec1">Clave del equipo</h2><form id="fk" class="editor"><div class="campos"><label>Clave actual<input name="a" type="password" required autocomplete="current-password"></label><label>Clave nueva<input name="n" type="password" required minlength="8" autocomplete="new-password"></label></div><p class="suave">Al cambiarla, los demás tienen que volver a ingresar.</p><p class="err" role="alert"></p><button class="btn sec">Cambiar clave</button></form>
+  <button class="btn txt sec1" id="sa">Cerrar sesión en este dispositivo</button>`;
+  const fila=t=>{const f=document.createElement('fieldset');f.innerHTML=`<div class="campos"><label>Elemento<input class="n" required maxlength="60" value="${h(t.nombre)}"></label><label>Validez (meses)<input class="v" type="number" min="1" max="120" required value="${t.meses}"></label><label class="t">Tipos, separados por coma<input class="t2" value="${h(t.tipos.join(', '))}"></label></div><button type="button" class="btn txt" style="color:var(--mal)">Sacar</button>`;f.querySelector('button').onclick=()=>f.remove();$('#ts').append(f)};
+  c.tipos.forEach(fila);$('#mt').onclick=()=>{fila({nombre:'',meses:12,tipos:[]});$('#ts').lastChild.querySelector('input').focus()};
+  const li=s=>[...new Set(s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean))];
+  const env=async(f,ac,dt,ok)=>{const er=f.querySelector('.err'),b=f.querySelector('.btn:not([type=button])');er.textContent='';b.disabled=true;try{await api(ac,dt);await traer();pintar();toast(ok)}catch(e){if(e.ses)return entrar(e.message);er.textContent=e.message;b.disabled=false}};
+  $('#fc').onsubmit=ev=>{ev.preventDefault();const f=ev.target;env(f,'config',{unidades:li(f.un.value),meses_inspeccion:+f.mi.value,dias_aviso:+f.da.value,tipos:[...$('#ts').children].map(x=>({nombre:x.querySelector('.n').value.trim(),meses:+x.querySelector('.v').value,tipos:li(x.querySelector('.t2').value)}))},'Ajustes guardados.')};
+  $('#fk').onsubmit=ev=>{ev.preventDefault();const f=ev.target;env(f,'clave',{actual:f.a.value,nueva:f.n.value},'Clave cambiada.')};
+  $('#sa').onclick=async()=>{if(cola.length)return toast('Hay controles sin enviar. Conectate antes de cerrar la sesión.');try{await api('salir')}catch{}tok=null;S=null;L.del('tok');L.del('datos');entrar()}}
+// ---------- inicio
+(async()=>{
+  if('serviceWorker'in navigator&&!LOCAL)navigator.serviceWorker.register('/izaje/sw.js').catch(()=>{});
+  if(!tok)return entrar();
+  if(S)pintar();else m.innerHTML='<p class="suave">Cargando…</p>';
+  await traer();if(!tok)return;if(!S)return entrar('No hay conexión. Probá de nuevo cuando tengas señal.');
+  await enviar();if(tok&&!unidad&&!d.open)pintar()})();
+</script>
+</body>
+</html>
