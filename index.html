@@ -219,23 +219,36 @@ function buscar(p){
     d.querySelector('[data-si]').onclick=()=>p2(true);const no=d.querySelector('[data-no]');if(no)no.onclick=()=>p2(false)})}
 function dlg(x,fn){d.innerHTML=`<div class="dlg">${x}</div>`;if(!d.open)d.showModal();d.scrollTop=0;d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>d.close());fn&&fn()}
 const op=(a,v,vac)=>(vac!=null?`<option value="">${vac}</option>`:'')+a.map(x=>`<option ${x===v?'selected':''}>${h(x)}</option>`).join('');
+// Capacidades nominales de referencia (t). Grilletes al carbono RR-C-271; fajas planas EN 1492-1; cadena grado 80 EN 818-4 (hasta 45°).
+const RG={'1/4"':.5,'5/16"':.75,'3/8"':1,'7/16"':1.5,'1/2"':2,'5/8"':3.25,'3/4"':4.75,'7/8"':6.5,'1"':8.5,'1 1/8"':9.5,'1 1/4"':12},RF={'30 mm':1,'60 mm':2,'90 mm':3,'120 mm':4,'150 mm':5,'180 mm':6,'240 mm':8,'300 mm':10},
+ RC={'6 mm':[1.6,2.36],'7 mm':[2.12,3.15],'8 mm':[2.8,4.25],'10 mm':[4.25,6.7],'13 mm':[7.5,11.2],'16 mm':[11.2,17]};
+const REF=(e,t,m)=>e==='Grillete'?RG[m]:e==='Faja'&&t.startsWith('Plana')?RF[m]:e==='Pulpo'&&t.startsWith('Cadena')?RC[m]?.[/2 ramales/.test(t)?0:1]:0;
 function ficha(e,ini={}){
   const x=e||ini,T=S.config.tipos;
   dlg(`<form><h2>${e?'Editar '+h(e.precinto):'Alta de elemento'}</h2><div class="campos" style="margin-top:16px">
   <label>N.º de precinto<input name="precinto" required maxlength="40" autocapitalize="characters" autocomplete="off" value="${h(x.precinto)}"></label>
   <label>Unidad${e&&e.unidad_actual?`<input value="${h(e.unidad_actual)}" disabled>`:`<select name="unidad">${op(S.config.unidades,x.unidad_actual,'Sin asignar')}</select>`}</label>
   <label class="t">Elemento<select name="elemento" required>${op(T.map(t=>t.nombre),x.elemento,'Elegir')}</select></label>
-  <label class="t">Tipo<input name="tipo" list="lt" maxlength="60" value="${h(x.tipo)}"><datalist id="lt"></datalist></label>
-  <label class="t">Medida<input name="medida" maxlength="40" placeholder="Ej.: 3&quot; o 5/8&quot;" value="${h(x.medida)}"></label>
-  <label>Largo (m)<input name="largo" inputmode="decimal" value="${x.largo!=null?num(x.largo):''}"></label><label>Capacidad WLL (t)<input name="capacidad" inputmode="decimal" value="${x.capacidad!=null?num(x.capacidad):''}"></label>
+  <div class="t campos" id="std"></div>
   <label>Certificación inicial<input name="fecha_cert" type="date" max="${iso(new Date())}" value="${h(x.fecha_cert)}"></label><label>Última recertificación<input name="fecha_recert" type="date" max="${iso(new Date())}" value="${h(x.fecha_recert)}"></label>
   <p class="t" id="vc" style="font-weight:600"></p>
   <label class="t">N.º de certificado<input name="certificado" maxlength="60" value="${h(x.certificado)}"></label><label class="t">Observaciones<textarea name="obs" maxlength="500">${h(x.obs)}</textarea></label></div>
   ${e&&e.unidad_actual?'<p class="suave" style="margin-top:12px">La unidad se cambia desde Controlar, para que quede el historial.</p>':''}
   <p class="err" role="alert" style="margin-top:12px"></p><div class="dos" style="margin-top:16px"><button class="btn">Guardar</button><button type="button" class="btn sec" data-c>Cancelar</button></div></form>`,()=>{
-   const f=d.querySelector('form'),v=()=>{const t=T.find(t=>t.nombre===f.elemento.value);$('#lt').innerHTML=(t?.tipos||[]).map(y=>`<option value="${h(y)}">`).join('');const c=max(F(f.fecha_cert.value),F(f.fecha_recert.value)),z=c&&sumar(c,t?+t.meses:12);$('#vc').textContent=z?`Vence el ${dmy(z)} · Año de validez ${z.getFullYear()}`:'Sin fecha de certificación'};
+   const f=d.querySelector('form'),V={tipo:x.tipo||'',medida:x.medida||'',largo:x.largo!=null?String(+x.largo):'',capacidad:x.capacidad!=null?String(+x.capacidad):''},otro={};
+   const std=()=>{const t=T.find(t=>t.nombre===f.elemento.value);if(!t)return $('#std').innerHTML='<p class="t suave">Elegí el elemento para ver los tipos y medidas.</p>';
+    const pre=V.tipo.split(' ')[0]+' ',me=t.medidas||[],mp=me.filter(y=>y.startsWith(pre)).map(y=>y.slice(pre.length)),con=t.nombre==='Pulpo'&&!mp.length&&V.tipo==='';
+    const c=(k,la,li,dec,cl='')=>{if(li&&!li.length&&!V[k]&&dec)return'';li=li||[];const es=y=>dec?num(y):y,L2=li.map(String),fuera=otro[k]||(V[k]&&!L2.includes(V[k]));
+     if(!li.length)return`<label class="${cl}">${la}<input data-k="${k}" ${dec?'inputmode="decimal"':'maxlength="60"'} value="${h(V[k]&&dec&&+V[k]>0?num(V[k]):V[k])}"></label>`;
+     return`<div class="${cl}"><label>${la}<select data-s="${k}"><option value="">Elegir</option>${L2.map(y=>`<option value="${h(y)}" ${!fuera&&y===V[k]?'selected':''}>${h(es(y))}</option>`).join('')}<option value="*" ${fuera?'selected':''}>Otro valor…</option></select></label>${fuera?`<input data-k="${k}" aria-label="${la}, otro valor" placeholder="Escribí el valor" ${dec?'inputmode="decimal"':'maxlength="60"'} value="${h(V[k]&&dec&&+V[k]>0?num(V[k]):V[k])}">`:''}</div>`};
+    const ref=REF(t.nombre,V.tipo,V.medida);
+    $('#std').innerHTML=c('tipo','Tipo',t.tipos,0,'t')+c('medida',con?'Medida (elegí primero el tipo)':t.nombre==='Faja'?'Ancho':'Medida',mp.length?mp:me,0,'t')+c('largo','Largo (m)',t.largos,1)+c('capacidad','Capacidad WLL (t)',t.capacidades,1)+(ref?`<p class="t suave">Referencia de norma: ${num(ref)} t. Cargá siempre la que figura en la etiqueta o el certificado.</p>`:'');
+    $('#std').querySelectorAll('[data-s]').forEach(q=>q.onchange=()=>{const k=q.dataset.s,z=q.value;otro[k]=z==='*';V[k]=z==='*'?'':z;if(k==='tipo'&&t.nombre==='Pulpo'&&!otro.medida)V.medida='';std();$('#std').querySelector(z==='*'?`[data-k="${k}"]`:`[data-s="${k}"]`)?.focus()});
+    $('#std').querySelectorAll('[data-k]').forEach(q=>q.oninput=()=>{V[q.dataset.k]=q.value})};
+   f.elemento.onchange=()=>{V.tipo=V.medida=V.largo=V.capacidad='';for(const k in otro)delete otro[k];std()};std();
+   const v=()=>{const t=T.find(t=>t.nombre===f.elemento.value);const c=max(F(f.fecha_cert.value),F(f.fecha_recert.value)),z=c&&sumar(c,t?+t.meses:12);$('#vc').textContent=z?`Vence el ${dmy(z)} · Año de validez ${z.getFullYear()}`:'Sin fecha de certificación'};
    f.oninput=v;v();
-   f.onsubmit=async ev=>{ev.preventDefault();const o=Object.fromEntries(new FormData(f)),er=f.querySelector('.err'),b=f.querySelector('.btn');er.textContent='';
+   f.onsubmit=async ev=>{ev.preventDefault();const o={...Object.fromEntries(new FormData(f)),...Object.fromEntries(Object.entries(V).map(([k,y])=>[k,y.trim()]))},er=f.querySelector('.err'),b=f.querySelector('.btn');er.textContent='';
     for(const k of['largo','capacidad']){if(!o[k])continue;const s=o[k].trim().replace(/\s/g,''),z=s.includes(',')?s.replace(/\./g,'').replace(',','.'):s;if(!(+z>0))return er.textContent=(k==='largo'?'El largo':'La capacidad')+' va solo con el número.';o[k]=z}
     o.id=e?.id||'';o.precinto=norm(o.precinto);b.disabled=true;
     try{const r=await api('elemento',o);await traer();d.close();pintar();toast(e?'Cambios guardados.':unidad?'Elemento dado de alta. Marcá el resultado del control.':'Elemento dado de alta.')}
@@ -283,14 +296,15 @@ function vAjustes(){
   m.innerHTML=`<h1>Ajustes</h1><p class="suave" style="margin-top:4px">Ingresaste como ${h(S.nombre)}. Los cambios valen para todo el equipo.</p>
   <form id="fc" class="editor"><label>Unidades, separadas por coma<textarea name="un" required>${h(c.unidades.join(', '))}</textarea></label>
   <div class="campos"><label>Meses entre inspecciones<input name="mi" type="number" min="1" max="60" required value="${c.meses_inspeccion}"></label><label>Días de aviso previo<input name="da" type="number" min="1" max="180" required value="${c.dias_aviso}"></label></div>
-  <div><h2>Elementos</h2><p class="suave">La validez es la duración del certificado. Confirmala con el certificado de cada elemento.</p></div><div id="ts" class="editor" style="margin:0"></div><button type="button" class="btn sec" id="mt">Agregar elemento a la lista</button><p class="err" role="alert"></p><button class="btn">Guardar ajustes</button></form>
+  <div><h2>Elementos</h2><p class="suave">La validez es la duración del certificado. Confirmala con el certificado de cada elemento. Las opciones de cada lista van separadas por punto y coma.</p></div><div id="ts" class="editor" style="margin:0"></div><button type="button" class="btn sec" id="mt">Agregar elemento a la lista</button><p class="err" role="alert"></p><button class="btn">Guardar ajustes</button></form>
   <h2 class="sec1">Clave del equipo</h2><form id="fk" class="editor"><div class="campos"><label>Clave actual<input name="a" type="password" required autocomplete="current-password"></label><label>Clave nueva<input name="n" type="password" required minlength="8" autocomplete="new-password"></label></div><p class="suave">Al cambiarla, los demás tienen que volver a ingresar.</p><p class="err" role="alert"></p><button class="btn sec">Cambiar clave</button></form>
   <button class="btn txt sec1" id="sa">Cerrar sesión en este dispositivo</button>`;
-  const fila=t=>{const f=document.createElement('fieldset');f.innerHTML=`<div class="campos"><label>Elemento<input class="n" required maxlength="60" value="${h(t.nombre)}"></label><label>Validez (meses)<input class="v" type="number" min="1" max="120" required value="${t.meses}"></label><label class="t">Tipos, separados por coma<input class="t2" value="${h(t.tipos.join(', '))}"></label></div><button type="button" class="btn txt" style="color:var(--mal)">Sacar</button>`;f.querySelector('button').onclick=()=>f.remove();$('#ts').append(f)};
-  c.tipos.forEach(fila);$('#mt').onclick=()=>{fila({nombre:'',meses:12,tipos:[]});$('#ts').lastChild.querySelector('input').focus()};
+  const fila=t=>{const f=document.createElement('fieldset');f.innerHTML=`<div class="campos"><label>Elemento<input class="n" required maxlength="60" value="${h(t.nombre)}"></label><label>Validez (meses)<input class="v" type="number" min="1" max="120" required value="${t.meses}"></label><label class="t">Tipos<textarea class="t2">${h(t.tipos.join('; '))}</textarea></label><label class="t">Medidas<textarea class="me">${h((t.medidas||[]).join('; '))}</textarea></label><label class="t">Largos en metros<input class="la" value="${h((t.largos||[]).map(num).join('; '))}"></label><label class="t">Capacidades en toneladas<input class="ca" value="${h((t.capacidades||[]).map(num).join('; '))}"></label></div><button type="button" class="btn txt" style="color:var(--mal)">Sacar</button>`;f.querySelector('button').onclick=()=>f.remove();$('#ts').append(f)};
+  c.tipos.forEach(fila);$('#mt').onclick=()=>{fila({nombre:'',meses:12,tipos:[],medidas:[],largos:[],capacidades:[]});$('#ts').lastChild.querySelector('input').focus()};
   const li=s=>[...new Set(s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean))];
+  const l2=s=>[...new Set(s.split(/[;\n]/).map(x=>x.trim()).filter(Boolean))],ln=s=>l2(s).map(x=>+x.replace(',','.')).filter(x=>x>0).sort((a,b)=>a-b);
   const env=async(f,ac,dt,ok)=>{const er=f.querySelector('.err'),b=f.querySelector('.btn:not([type=button])');er.textContent='';b.disabled=true;try{await api(ac,dt);await traer();pintar();toast(ok)}catch(e){if(e.ses)return entrar(e.message);er.textContent=e.message;b.disabled=false}};
-  $('#fc').onsubmit=ev=>{ev.preventDefault();const f=ev.target;env(f,'config',{unidades:li(f.un.value),meses_inspeccion:+f.mi.value,dias_aviso:+f.da.value,tipos:[...$('#ts').children].map(x=>({nombre:x.querySelector('.n').value.trim(),meses:+x.querySelector('.v').value,tipos:li(x.querySelector('.t2').value)}))},'Ajustes guardados.')};
+  $('#fc').onsubmit=ev=>{ev.preventDefault();const f=ev.target;env(f,'config',{unidades:li(f.un.value),meses_inspeccion:+f.mi.value,dias_aviso:+f.da.value,tipos:[...$('#ts').children].map(x=>({nombre:x.querySelector('.n').value.trim(),meses:+x.querySelector('.v').value,tipos:l2(x.querySelector('.t2').value),medidas:l2(x.querySelector('.me').value),largos:ln(x.querySelector('.la').value),capacidades:ln(x.querySelector('.ca').value)}))},'Ajustes guardados.')};
   $('#fk').onsubmit=ev=>{ev.preventDefault();const f=ev.target;env(f,'clave',{actual:f.a.value,nueva:f.n.value},'Clave cambiada.')};
   $('#sa').onclick=async()=>{if(cola.length)return toast('Hay controles sin enviar. Conectate antes de cerrar la sesión.');try{await api('salir')}catch{}tok=null;S=null;L.del('tok');L.del('datos');entrar()}}
 // ---------- inicio
