@@ -174,15 +174,16 @@ async function entrar(msj=''){
 // ---------- vistas
 const NAV={controlar:'Controlar',elementos:'Elementos',resumen:'Resumen',ajustes:'Ajustes'};
 function pintar(){
-  $('#cab').hidden=false;const n=$('.cab nav');n.innerHTML=Object.entries(NAV).map(([k,v])=>`<button data-v="${k}" ${k===vista?'aria-current="page"':''}>${v}</button>`).join('');
+  $('#cab').hidden=false;const n=$('.cab nav');n.innerHTML=Object.entries(NAV).map(([k,v])=>`<button data-v="${k}" ${k===(vista==='unidades'?'ajustes':vista)?'aria-current="page"':''}>${v}</button>`).join('');
   n.hidden=!!unidad;n.style.display=unidad?'none':'';
   n.querySelectorAll('button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;unidad=null;pintar();scrollTo(0,0)});
-  pintarRed();({controlar:unidad?vUnidad:vUnidades,elementos:vElementos,resumen:vResumen,ajustes:vAjustes})[vista]()}
+  pintarRed();({controlar:unidad?vUnidad:vUnidades,elementos:vElementos,resumen:vResumen,ajustes:vAjustes,unidades:vABM})[vista]()}
 function vUnidades(){
   const E=elems().filter(e=>e.est!=='De baja');
   m.innerHTML=`<h1>¿Qué unidad vas a controlar?</h1><div class="unid">${S.config.unidades.map(u=>{const x=E.filter(e=>e.unidad_actual===u),p=x.filter(e=>e.cl==='mal'||e.cl==='nar').length,a=x.filter(e=>e.cl==='av').length;
     return`<button data-u="${h(u)}" class="${p?'mal':a?'av':''}"><span class="num">${h(u)}</span><small>${bor[u]&&Object.keys(bor[u]).length?'Control sin terminar':p?p+' con problema':a?a+' por vencer':x.length?x.length+(x.length===1?' elemento':' elementos'):'Sin carga'}</small></button>`}).join('')}</div>
     ${S.elementos.length?'':`<div class="aviso"><h3>Todavía no hay elementos cargados</h3><p style="margin-top:4px">Entrá a una unidad y cargá los precintos que tiene. Los que no existan se dan de alta en el momento.</p></div>`}`;
+  m.insertAdjacentHTML('beforeend','<button class="btn sec" id="au" style="margin-top:18px">Agregar unidad</button>');$('#au').onclick=()=>fUnidad();
   m.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{unidad=b.dataset.u;pintar();scrollTo(0,0)})}
 const B=()=>bor[unidad]??={};const gB=()=>{if(!Object.keys(B()).length)delete bor[unidad];L.set('borrador',bor)};
 function vUnidad(){
@@ -294,19 +295,40 @@ async function excel(){
 function vAjustes(){
   const c=S.config;
   m.innerHTML=`<h1>Ajustes</h1><p class="suave" style="margin-top:4px">Ingresaste como ${h(S.nombre)}. Los cambios valen para todo el equipo.</p>
-  <form id="fc" class="editor"><label>Unidades, separadas por coma<textarea name="un" required>${h(c.unidades.join(', '))}</textarea></label>
+  <div class="lista"><button class="fila" id="iu"><div class="li" style="align-items:center"><div><h2>Unidades</h2><p class="suave">${c.unidades.length} cargadas. Agregar, modificar o dar de baja.</p></div><b style="color:var(--azul)">Abrir</b></div></button></div>
+  <form id="fc" class="editor" style="margin-top:24px">
   <div class="campos"><label>Meses entre inspecciones<input name="mi" type="number" min="1" max="60" required value="${c.meses_inspeccion}"></label><label>Días de aviso previo<input name="da" type="number" min="1" max="180" required value="${c.dias_aviso}"></label></div>
   <div><h2>Elementos</h2><p class="suave">La validez es la duración del certificado. Confirmala con el certificado de cada elemento. Las opciones de cada lista van separadas por punto y coma.</p></div><div id="ts" class="editor" style="margin:0"></div><button type="button" class="btn sec" id="mt">Agregar elemento a la lista</button><p class="err" role="alert"></p><button class="btn">Guardar ajustes</button></form>
   <h2 class="sec1">Clave del equipo</h2><form id="fk" class="editor"><div class="campos"><label>Clave actual<input name="a" type="password" required autocomplete="current-password"></label><label>Clave nueva<input name="n" type="password" required minlength="8" autocomplete="new-password"></label></div><p class="suave">Al cambiarla, los demás tienen que volver a ingresar.</p><p class="err" role="alert"></p><button class="btn sec">Cambiar clave</button></form>
   <button class="btn txt sec1" id="sa">Cerrar sesión en este dispositivo</button>`;
   const fila=t=>{const f=document.createElement('fieldset');f.innerHTML=`<div class="campos"><label>Elemento<input class="n" required maxlength="60" value="${h(t.nombre)}"></label><label>Validez (meses)<input class="v" type="number" min="1" max="120" required value="${t.meses}"></label><label class="t">Tipos<textarea class="t2">${h(t.tipos.join('; '))}</textarea></label><label class="t">Medidas<textarea class="me">${h((t.medidas||[]).join('; '))}</textarea></label><label class="t">Largos en metros<input class="la" value="${h((t.largos||[]).map(num).join('; '))}"></label><label class="t">Capacidades en toneladas<input class="ca" value="${h((t.capacidades||[]).map(num).join('; '))}"></label></div><button type="button" class="btn txt" style="color:var(--mal)">Sacar</button>`;f.querySelector('button').onclick=()=>f.remove();$('#ts').append(f)};
   c.tipos.forEach(fila);$('#mt').onclick=()=>{fila({nombre:'',meses:12,tipos:[],medidas:[],largos:[],capacidades:[]});$('#ts').lastChild.querySelector('input').focus()};
-  const li=s=>[...new Set(s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean))];
+  $('#iu').onclick=()=>{vista='unidades';pintar();scrollTo(0,0)};
   const l2=s=>[...new Set(s.split(/[;\n]/).map(x=>x.trim()).filter(Boolean))],ln=s=>l2(s).map(x=>+x.replace(',','.')).filter(x=>x>0).sort((a,b)=>a-b);
   const env=async(f,ac,dt,ok)=>{const er=f.querySelector('.err'),b=f.querySelector('.btn:not([type=button])');er.textContent='';b.disabled=true;try{await api(ac,dt);await traer();pintar();toast(ok)}catch(e){if(e.ses)return entrar(e.message);er.textContent=e.message;b.disabled=false}};
-  $('#fc').onsubmit=ev=>{ev.preventDefault();const f=ev.target;env(f,'config',{unidades:li(f.un.value),meses_inspeccion:+f.mi.value,dias_aviso:+f.da.value,tipos:[...$('#ts').children].map(x=>({nombre:x.querySelector('.n').value.trim(),meses:+x.querySelector('.v').value,tipos:l2(x.querySelector('.t2').value),medidas:l2(x.querySelector('.me').value),largos:ln(x.querySelector('.la').value),capacidades:ln(x.querySelector('.ca').value)}))},'Ajustes guardados.')};
+  $('#fc').onsubmit=ev=>{ev.preventDefault();const f=ev.target;env(f,'config',{unidades:c.unidades,meses_inspeccion:+f.mi.value,dias_aviso:+f.da.value,tipos:[...$('#ts').children].map(x=>({nombre:x.querySelector('.n').value.trim(),meses:+x.querySelector('.v').value,tipos:l2(x.querySelector('.t2').value),medidas:l2(x.querySelector('.me').value),largos:ln(x.querySelector('.la').value),capacidades:ln(x.querySelector('.ca').value)}))},'Ajustes guardados.')};
   $('#fk').onsubmit=ev=>{ev.preventDefault();const f=ev.target;env(f,'clave',{actual:f.a.value,nueva:f.n.value},'Clave cambiada.')};
   $('#sa').onclick=async()=>{if(cola.length)return toast('Hay controles sin enviar. Conectate antes de cerrar la sesión.');try{await api('salir')}catch{}tok=null;S=null;L.del('tok');L.del('datos');entrar()}}
+// ---------- ABM de unidades
+const enU=u=>elems().filter(e=>e.unidad_actual===u&&e.est!=='De baja').length;
+const guU=async f=>{await traer();if(!tok)return false;if(sinRed)throw new Error('No hay conexión. Para cambiar las unidades hace falta señal.');
+  const n=f(S.config.unidades).sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));await api('config',{...S.config,unidades:n});await traer();return true};
+const pendU=u=>cola.some(c=>c.unidad===u)?'La '+u+' tiene controles sin enviar. Esperá a tener señal.':bor[u]&&Object.keys(bor[u]).length?'La '+u+' tiene un control sin terminar en este teléfono. Guardalo antes.':'';
+function vABM(){
+  m.innerHTML=`<button class="volver">← Ajustes</button><div class="li" style="align-items:center"><h1>Unidades</h1><button class="btn" id="nu">Agregar</button></div><p class="suave" style="margin-top:6px">${S.config.unidades.length} unidades. Los cambios valen para todo el equipo.</p>
+  <div class="lista">${S.config.unidades.map(u=>{const n=enU(u);return`<button class="fila" data-m="${h(u)}"><div class="li" style="align-items:center"><div><span class="num">${h(u)}</span></div><span class="suave">${n?n+(n===1?' elemento':' elementos'):'Sin carga'}</span></div></button>`}).join('')}</div>`;
+  m.querySelector('.volver').onclick=()=>{vista='ajustes';pintar();scrollTo(0,0)};$('#nu').onclick=()=>fUnidad();
+  m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>fUnidad(b.dataset.m))}
+function fUnidad(u){
+  const n=u?enU(u):0;
+  dlg(`<form><h2>${u?'Unidad '+h(u):'Agregar unidades'}</h2>${n?`<p style="margin-top:10px">Tiene ${n} ${n===1?'elemento asignado':'elementos asignados'}. Para modificarla o darla de baja, primero pasalos a otra unidad desde Controlar.</p>`:`<label style="margin-top:16px">${u?'Número de unidad':'Número. Para cargar varias, separalas con coma'}<input name="n" required maxlength="${u?12:400}" autocomplete="off" autocapitalize="characters" value="${h(u)}"></label>`}
+  <p class="err" role="alert" style="margin-top:12px"></p><div class="dos" style="margin-top:16px">${n?'':'<button class="btn">Guardar</button>'}<button type="button" class="btn sec" data-c>${n?'Cerrar':'Cancelar'}</button></div>${u&&!n?'<button type="button" class="btn txt" data-b style="color:var(--mal);margin-top:8px">Dar de baja</button>':''}</form>`,()=>{
+   const f=d.querySelector('form'),er=f.querySelector('.err'),ej=async(fn,ok)=>{const bs=f.querySelectorAll('button');er.textContent='';bs.forEach(b=>b.disabled=true);try{if(!await guU(fn))return;d.close();pintar();toast(ok)}catch(e){if(e.ses)return entrar(e.message);er.textContent=e.message;bs.forEach(b=>b.disabled=false)}};
+   f.onsubmit=ev=>{ev.preventDefault();if(!f.n)return;const v=[...new Set(f.n.value.split(u?/\n/:/[,;\n]/).map(norm).filter(Boolean))];
+    if(!v.length)return er.textContent='Escribí el número de unidad.';if(v.some(x=>x.length>12))return er.textContent='El número puede tener hasta 12 caracteres.';
+    if(u&&v[0]===u)return d.close();const pe=u&&pendU(u);if(pe)return er.textContent=pe;
+    ej(U=>{const ya=v.filter(x=>U.includes(x));if(ya.length)throw new Error((ya.length===1?'Ya existe la unidad ':'Ya existen las unidades ')+ya.join(', ')+'.');if(u&&!U.includes(u))throw new Error('Otra persona ya cambió esta unidad.');return[...U.filter(x=>x!==u),...v]},u?`La ${u} ahora es la ${v[0]}.`:v.length===1?`Unidad ${v[0]} agregada.`:`${v.length} unidades agregadas.`)};
+   const b=f.querySelector('[data-b]');if(b)b.onclick=()=>{const pe=pendU(u);if(pe)return er.textContent=pe;if(b.dataset.ok)return ej(U=>U.filter(x=>x!==u),`Unidad ${u} dada de baja.`);b.dataset.ok=1;b.textContent=`Confirmar la baja de la ${u}`;er.textContent='Deja de aparecer en la lista. Los controles que ya tiene se conservan.'}})}
 // ---------- inicio
 (async()=>{
   if('serviceWorker'in navigator&&!LOCAL)navigator.serviceWorker.register('/sw.js').catch(()=>{});
